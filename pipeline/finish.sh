@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Finishing satu sistem: pasang trek suara (VO + SFX/ambience ducking,
+# loudnorm -14 LUFS, QC terukur) ke hasil render mesin mana pun.
+# Caption sudah nempel dari overlay tiap mesin; burn caption terpisah
+# ada di pipeline/burn_caption.sh buat materi tanpa overlay.
+#
+# Pakai: bash pipeline/finish.sh out/<mesin>.mp4 [vo.wav] [naskah ACC]
+#   vo.wav kosong -> pakai shared/vo-contoh.wav (demo 3 detik).
+#   WHISPER=1 -> words.json dibuat ulang dari VO (faster-whisper),
+#   teks dari naskah ACC, timing dari Whisper. Butuh pipeline/requirements.txt.
+set -euo pipefail
+VIDEO=$1
+VO=${2:-shared/vo-contoh.wav}
+SCRIPT=${3:-Header dan subtitle sekarang masuk semua mesin render}
+DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$VIDEO")
+mkdir -p out
+# VO contoh disimpan base64 (push konektor hanya teks UTF-8).
+if [ ! -f "$VO" ] && [ -f "$VO.b64" ]; then base64 -d "$VO.b64" > "$VO"; fi
+
+if [ "${WHISPER:-0}" = "1" ]; then
+  "${PYTHON:-python3}" pipeline/whisper_words.py "$VO" -o out/words.json --script "$SCRIPT"
+else
+  cp shared/words.json out/words.json
+fi
+"${PYTHON:-python3}" pipeline/karaoke_ass.py out/words.json \
+  --ass out/caption.ass --srt out/caption.srt
+"${PYTHON:-python3}" pipeline/sfx_ambience.py --cues shared/sfx-cues.json \
+  --duration "$DUR" -o out/sfx.wav
+"${PYTHON:-python3}" pipeline/audio_mix_qc.py --vo "$VO" --sfx out/sfx.wav -o out/mix.wav
+
+if [ "${BURN:-0}" = "1" ]; then
+  # Materi tanpa overlay: caption karaoke dibakar permanen (zona aman).
+  bash pipeline/burn_caption.sh "$VIDEO" out/caption.ass "${VIDEO%.mp4}.burn.mp4"
+  mv "${VIDEO%.mp4}.burn.mp4" "$VIDEO"
+fi
+TMP="${VIDEO%.mp4}.finish.mp4"
+ffmpeg -y -i "$VIDEO" -i out/mix.wav -map 0:v -map 1:a \
+  -c:v copy -c:a aac -ar 48000 -shortest "$TMP"
+mv "$TMP" "$VIDEO"
+"${PYTHON:-python3}" pipeline/audio_mix_qc.py --check "$VIDEO"
+echo "finish: $VIDEO"

@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Skill local-audio-mix-qc: mix VO + SFX/ambience, loudnorm, QC terukur.
+
+Aturan skill: VO jelas di atas SFX/ambience (sidechain ducking), tidak
+clipping, loudness -14 LUFS, true peak <= -1.0 dBTP. Loudnorm dua tahap
+(ukur lalu terapkan nilai terukur) supaya hasil tepat, bukan kira-kira.
+QC gagal = exit 1, render berhenti bunyi, bukan lolos diam-diam.
+
+Pakai:
+  python3 pipeline/audio_mix_qc.py --vo vo.wav --sfx out/sfx.wav \
+      -o out/mix.wav
+  python3 pipeline/audio_mix_qc.py --check out/final.mp4
+"""
+import argparse, json, os, re, subprocess, sys
+
+TARGET_I, TARGET_TP, TOL = -14.0, -1.0, 1.0
+
+
+def run(cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        print(r.stderr[-2000:], file=sys.stderr)
+        raise SystemExit(1)
+    return r.stderr
+
+
+def measure(path):
+    """Ukur integrated loudness + true peak pakai loudnorm print_format."""
+    err = run(["ffmpeg", "-i", path, "-vn", "-af",
+               f"loudnorm=I={TARGET_I}:TP={TARGET_TP}:LRA=11:print_format=json",
+               "-f", "null", "-"])
+    m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", err, re.S)
+    if not m:
+        print("qc: loudnorm tidak mengeluarkan hasil ukur", file=sys.stderr)
+        raise SystemExit(1)
+    return json.loads(m.group(0))
+
+
+def qc(path):
+    d = measure(path)
+    i, tp = float(d["input_i"]), float(d["input_tp"])
+    ok = abs(i - TARGET_I) <= TOL and tp <= TARGET_TP + 0.1
+    print(f"qc {path}: {i:.2f} LUFS (target {TARGET_I}±{TOL}), "
+          f"true peak {tp:.2f} dBTP (maks {TARGET_TP}) -> "
+          + ("LOLOS" if ok else "GAGAL"))
+    return ok
+
+
+def mix(vo, sfx, out):
+    # Tahap 1: ducking SFX di bawah VO + ukur loudness hasil mix.
+    tmp = out + ".tmp.wav"
+    # Kompresor+limiter di VO dulu: puncak VO mentah 0 dB bikin loudnorm
+    # linear mentok di true peak dan LUFS tidak sampai target.
+    graph = ("[0:a]acompressor=threshold=-20dB:ratio=4:attack=5:"
+             "release=150,alimiter=limit=0.89,asplit=2[vo][key];"
+             "[1:a][key]sidechaincompress=threshold=0.02:ratio=8:"
+             "attack=20:release=300[sfxd];"
+             "[vo][sfxd]amix=inputs=2:duration=first:"
+             "dropout_transition=0[mix]")
+    run(["ffmpeg", "-y", "-i", vo, "-i", sfx, "-filter_complex", graph,
+         "-map", "[mix]", "-ar", "48000", tmp])
+    d = measure(tmp)
+    # Tahap 2: loudnorm linear dengan nilai terukur.
+    af = (f"loudnorm=I={TARGET_I}:TP={TARGET_TP}:LRA=11:"
+          f"measured_I={d['input_i']}:measured_TP={d['input_tp']}:"
+          f"measured_LRA={d['input_lra']}:measured_thresh={d['input_thresh']}:"
+          f"offset={d['target_offset']}:linear=false")
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    run(["ffmpeg", "-y", "-i", tmp, "-af", af, "-ar", "48000", out])
+    os.remove(tmp)
+    print(f"mix: VO + SFX ducking + loudnorm dua tahap -> {out}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--vo", default="")
+    ap.add_argument("--sfx", default="")
+    ap.add_argument("-o", "--output", default="out/mix.wav")
+    ap.add_argument("--check", default="", help="QC saja, tanpa mix")
+    a = ap.parse_args()
+    if a.check:
+        return 0 if qc(a.check) else 1
+    if not (a.vo and a.sfx):
+        print("mix: butuh --vo dan --sfx", file=sys.stderr)
+        return 1
+    mix(a.vo, a.sfx, a.output)
+    return 0 if qc(a.output) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

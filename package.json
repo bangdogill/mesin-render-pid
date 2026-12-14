@@ -4,10 +4,10 @@
   "type": "module",
   "description": "Satu sistem render GitHub Actions: Three.js, HyperFrames, Remotion, GSAP, FFmpeg",
   "scripts": {
-    "render:threejs": "node scripts/capture.mjs threejs",
-    "render:gsap": "node scripts/capture.mjs gsap",
-    "render:hyperframes": "mkdir -p out && cd engines/hyperframes && npx hyperframes render -o ../../out/hyperframes.mp4",
-    "render:remotion": "npx remotion render engines/remotion/src/index.ts MesinRender out/remotion.mp4 --overwrite",
+    "render:threejs": "node scripts/capture.mjs threejs && bash pipeline/finish.sh out/threejs.mp4",
+    "render:gsap": "node scripts/capture.mjs gsap && bash pipeline/finish.sh out/gsap.mp4",
+    "render:hyperframes": "mkdir -p out && cd engines/hyperframes && npx hyperframes render -o ../../out/hyperframes.mp4 && cd ../.. && bash pipeline/finish.sh out/hyperframes.mp4",
+    "render:remotion": "npx remotion render engines/remotion/src/index.ts MesinRender out/remotion.mp4 --overwrite && bash pipeline/finish.sh out/remotion.mp4",
     "render:ffmpeg": "bash engines/ffmpeg/render.sh"
   },
   "dependencies": {

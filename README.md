@@ -33,3 +33,23 @@ Terpasang di kelima mesin: Three.js dan GSAP lewat `shared/` +
 subtitle digerakkan timeline, Remotion lewat komponen
 `engines/remotion/src/Overlay.tsx`, FFmpeg lewat drawtext header + ASS
 karaoke dari `shared/words.json`.
+
+## Pipeline suara dan caption (5 skill)
+
+Finishing nempel di semua mesin lewat `pipeline/finish.sh` sesudah render:
+trek suara VO + SFX/ambience dipasang, loudnorm -14 LUFS, QC terukur
+(gagal = render berhenti). Modulnya:
+
+| Skill | Modul | Kegunaan |
+|---|---|---|
+| local-faster-whisper-caption | `pipeline/whisper_words.py` | VO -> `words.json` timestamp kata; teks dari naskah ACC, timing dari Whisper |
+| local-caption-srt-burn | `pipeline/burn_caption.sh` | burn caption ASS/SRT permanen, frasa 3 kata |
+| local-reframe-caption-916 | `pipeline/karaoke_ass.py` + `REFRAME=1` | karaoke ASS zona aman platform, center-crop 1080x1920 |
+| local-audio-mix-qc | `pipeline/audio_mix_qc.py` | VO di atas SFX (ducking), loudnorm dua tahap -14 LUFS, QC true peak |
+| local-sfx-ambience-design | `pipeline/sfx_ambience.py` | trek ambience + cue SFX dari `shared/sfx-cues.json`, level di bawah VO |
+
+Mesin FFmpeg menjalankan kelimanya penuh (`WHISPER=1 BURN=1`, VO contoh
+`shared/vo-contoh.wav`, faster-whisper di venv dari
+`pipeline/requirements.txt`). Mesin lain: caption dari overlay, finishing
+suara + QC yang sama. Cue SFX asli: isi `shared/sfx-cues.json` dengan
+file + detik aksi visualnya.
