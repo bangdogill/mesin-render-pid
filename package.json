@@ -1,0 +1,23 @@
+{
+  "name": "mesin-render-pid",
+  "private": true,
+  "type": "module",
+  "description": "Satu sistem render GitHub Actions: Three.js, HyperFrames, Remotion, GSAP, FFmpeg",
+  "scripts": {
+    "render:threejs": "node scripts/capture.mjs threejs",
+    "render:gsap": "node scripts/capture.mjs gsap",
+    "render:hyperframes": "cd engines/hyperframes && npx hyperframes render -o ../../out/hyperframes.mp4",
+    "render:remotion": "npx remotion render engines/remotion/src/index.ts MesinRender out/remotion.mp4 --overwrite",
+    "render:ffmpeg": "bash engines/ffmpeg/render.sh"
+  },
+  "dependencies": {
+    "three": "^0.180.0",
+    "gsap": "^3.15.0",
+    "playwright": "^1.49.0",
+    "hyperframes": "^0.10.44",
+    "remotion": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

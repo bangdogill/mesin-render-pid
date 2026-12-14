@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="../../node_modules/gsap/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        margin: 0; width: 1080px; height: 1920px;
+        overflow: hidden; background: #0b1026;
+      }
+      #root { width: 100%; height: 100%; position: relative; font-family: sans-serif; }
+      .clip { position: absolute; }
+      #sun {
+        width: 260px; height: 260px; border-radius: 50%;
+        background: #ffd166; left: 410px; top: 240px;
+      }
+      #ball {
+        width: 160px; height: 160px; border-radius: 50%;
+        background: #ef476f; left: 60px; top: 1500px;
+      }
+      #bar {
+        width: 0px; height: 60px; background: #06d6a0;
+        left: 140px; top: 900px; border-radius: 30px;
+      }
+      #title {
+        color: #ffffff; font-size: 80px; font-weight: 700;
+        left: 60px; top: 620px; white-space: nowrap;
+      }
+      #ground {
+        width: 1080px; height: 120px; background: #1b2a4a;
+        left: 0; top: 1680px;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="3"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div id="ground" class="clip" data-start="0" data-duration="3" data-track-index="0"></div>
+      <div id="sun" class="clip" data-start="0" data-duration="3" data-track-index="0"></div>
+      <div id="ball" class="clip" data-start="0" data-duration="3" data-track-index="0"></div>
+      <div id="bar" class="clip" data-start="0" data-duration="3" data-track-index="0"></div>
+      <h1 id="title" class="clip" data-start="0" data-duration="3" data-track-index="0">HYPERFRAMES</h1>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      // Ball rolls left -> right across the frame over the full 3s
+      tl.fromTo("#ball", { x: 0, rotation: 0 }, { x: 760, rotation: 720, duration: 3, ease: "none" }, 0);
+      // Sun drops down slightly and scales up
+      tl.fromTo("#sun", { y: -120, scale: 0.6 }, { y: 0, scale: 1, duration: 3, ease: "power2.out" }, 0);
+      // Green progress bar grows
+      tl.fromTo("#bar", { width: 0 }, { width: 800, duration: 3, ease: "none" }, 0);
+      // Title slides in from the left and fades in
+      tl.fromTo("#title", { x: -500, opacity: 0 }, { x: 0, opacity: 1, duration: 1, ease: "power3.out" }, 0);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

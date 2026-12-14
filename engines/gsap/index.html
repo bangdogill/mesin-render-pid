@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script src="/node_modules/gsap/dist/gsap.min.js"></script>
+<style>*{margin:0;box-sizing:border-box}html,body{width:1080px;height:1920px;overflow:hidden;background:#10162e;font-family:sans-serif}
+#title{position:absolute;left:60px;top:300px;color:#fff;font-size:110px;font-weight:800}
+#sub{position:absolute;left:64px;top:470px;color:#9fb4ff;font-size:48px}
+.ball{position:absolute;width:170px;height:170px;border-radius:50%}
+#b1{background:#ef476f;left:80px;top:1400px}#b2{background:#ffd166;left:300px;top:1400px}#b3{background:#06d6a0;left:520px;top:1400px}
+#bar{position:absolute;left:60px;top:900px;height:64px;width:0;background:#4cc9f0;border-radius:32px}</style></head>
+<body><h1 id="title">GSAP</h1><p id="sub">gerak halus, seekable per frame</p>
+<div id="bar"></div><div class="ball" id="b1"></div><div class="ball" id="b2"></div><div class="ball" id="b3"></div>
+<script>
+const tl=gsap.timeline({paused:true});
+tl.from('#title',{y:120,opacity:0,duration:0.8,ease:'power3.out'},0)
+  .from('#sub',{y:60,opacity:0,duration:0.7,ease:'power2.out'},0.25)
+  .to('#bar',{width:900,duration:2.2,ease:'power2.inOut'},0.3)
+  .to('.ball',{y:-520,duration:0.75,ease:'power2.out',stagger:0.18},0.5)
+  .to('.ball',{y:0,duration:0.6,ease:'bounce.out',stagger:0.18},1.45)
+  .to('#title',{scale:1.06,duration:0.4,ease:'power2.out'},2.4);
+window.__seek=t=>tl.seek(t);
+window.__seek(0); window.__ready=true;
+</script></body></html>
