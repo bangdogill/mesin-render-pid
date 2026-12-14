@@ -1,0 +1,61 @@
+name: Render mesin
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: Mesin yang dirender
+        type: choice
+        default: all
+        options: [all, threejs, hyperframes, remotion, gsap, ffmpeg]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pilih:
+    runs-on: ubuntu-latest
+    outputs:
+      engines: ${{ steps.p.outputs.engines }}
+    steps:
+      - id: p
+        run: |
+          if [ "${{ inputs.engine }}" = "all" ] || [ -z "${{ inputs.engine }}" ]; then
+            echo 'engines=["threejs","hyperframes","remotion","gsap","ffmpeg"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'engines=["${{ inputs.engine }}"]' >> "$GITHUB_OUTPUT"
+          fi
+
+  render:
+    needs: pilih
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ${{ fromJSON(needs.pilih.outputs.engines) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang FFmpeg dan font
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - name: Pasang dependensi
+        if: matrix.engine != 'ffmpeg'
+        run: npm install --no-audit --no-fund
+      - name: Pasang Chromium Playwright
+        if: matrix.engine == 'threejs' || matrix.engine == 'gsap' || matrix.engine == 'hyperframes'
+        run: npx playwright install --with-deps chromium
+      - name: Render ${{ matrix.engine }}
+        run: npm run render:${{ matrix.engine }}
+      - name: Cek hasil
+        run: ffprobe -v error -show_entries stream=codec_type,width,height -show_entries format=duration,size -of default=noprint_wrappers=1 out/${{ matrix.engine }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.engine }}
+          path: out/${{ matrix.engine }}.mp4
+          retention-days: 14
+          if-no-files-found: error
