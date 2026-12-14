@@ -72,20 +72,25 @@ def mix(vo, sfx, out):
     run(["ffmpeg", "-y", "-i", tmp, "-af", af, "-ar", "48000", out])
     os.remove(tmp)
     # Tahap 3: koreksi iteratif. Ukur hasil, geser gain sebesar selisih
-    # ke target (limiter jaga true peak <= -1 dBTP), ukur lagi. Maks 3x
-    # sampai |LUFS - target| <= 0,25, jauh di dalam toleransi QC ±1,
-    # supaya beda versi ffmpeg/AAC tidak bikin borderline gagal lagi.
+    # ke target, ukur lagi. Maks 3x sampai |LUFS - target| <= 0,25,
+    # jauh di dalam toleransi QC ±1, supaya beda versi ffmpeg/AAC tidak
+    # bikin borderline gagal lagi. Volume saja (tanpa alimiter: opsi
+    # level=false tidak dikenal ffmpeg runner lama, run #7 gagal, dan
+    # auto-level bawaan alimiter menggeser loudness lagi). Gain positif
+    # dibatasi headroom true peak supaya TP tetap <= -1 dBTP.
     for _ in range(3):
         d = measure(out)
         diff = TARGET_I - float(d["input_i"])
         if abs(diff) <= 0.25:
             break
+        gain = min(diff, TARGET_TP - float(d["input_tp"]))
+        if gain <= 0.05 and diff > 0:
+            break  # mentok true peak, QC akhir yang memutuskan
         tmp = out + ".corr.wav"
-        run(["ffmpeg", "-y", "-i", out, "-af",
-             f"volume={diff:.2f}dB,alimiter=limit=0.89:level=false",
+        run(["ffmpeg", "-y", "-i", out, "-af", f"volume={gain:.2f}dB",
              "-ar", "48000", tmp])
         os.replace(tmp, out)
-        print(f"mix: koreksi loudness {diff:+.2f} dB "
+        print(f"mix: koreksi loudness {gain:+.2f} dB "
               f"(terukur {float(d['input_i']):.2f} LUFS)")
     print(f"mix: VO + SFX ducking + loudnorm dua tahap -> {out}")
 
