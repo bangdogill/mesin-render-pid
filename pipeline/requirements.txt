@@ -1,5 +1,8 @@
 # Skill local-faster-whisper-caption (CPU, offline sesudah unduh model sekali).
-# av dikunci 13.1.0: av 15+ menghapus metadata_errors yang dipanggil
-# faster-whisper 1.2.1 (transkripsi crash), av 14.4.0 tidak ada wheel py312.
+# av dikunci 14.2.0: ada wheel binary cp312+cp313, dan kwarg
+# metadata_errors yang dipanggil faster-whisper 1.2.1 masih diterima
+# (terverifikasi decode_audio jalan). av 13.1.0 tidak ada wheel cp313,
+# pip jatuh ke build sdist dan gagal tanpa libav dev (run #6).
+# av 15+ menghapus metadata_errors, jangan naik sebelum faster-whisper naik.
 faster-whisper==1.2.1
-av==13.1.0
+av==14.2.0

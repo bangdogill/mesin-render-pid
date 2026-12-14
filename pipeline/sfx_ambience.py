@@ -32,7 +32,7 @@ def main():
         inputs += ["-stream_loop", "-1", "-i", amb_file]
     else:  # ambience prosedural tipis
         inputs += ["-f", "lavfi", "-i",
-                   f"anoisesrc=color=pink:duration={dur}:sample_rate=48000"]
+                   f"anoisesrc=color=pink:duration={dur}:sample_rate=48000:seed=42"]
     gain = amb.get("gain_db", -30)
     filters.append(f"[0:a]atrim=0:{dur},lowpass=f=800,"
                    f"volume={gain}dB,afade=t=in:d=0.3,"

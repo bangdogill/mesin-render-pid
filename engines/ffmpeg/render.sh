@@ -19,8 +19,19 @@ ffmpeg -y \
   -map "[v]" -c:v libx264 -pix_fmt yuv420p -r 30 out/ffmpeg.mp4
 
 # faster-whisper di venv sendiri (av dikunci, lihat pipeline/requirements.txt).
+# av dipasang dari wheel binary; kalau python runner tidak punya wheel
+# (run #6: pip build sdist av gagal, libav dev tidak ada), pasang paket
+# dev libav lewat apt lalu ulangi pip supaya build sdist bisa jalan.
 python3 -m venv /tmp/venv-whisper
-/tmp/venv-whisper/bin/pip install -q -r pipeline/requirements.txt
+if ! /tmp/venv-whisper/bin/pip install -q --prefer-binary \
+    -r pipeline/requirements.txt; then
+  echo "pip gagal (wheel av tidak ada?), pasang libav dev lalu ulangi"
+  sudo apt-get update -qq
+  sudo apt-get install -y -qq pkg-config libavformat-dev libavcodec-dev \
+    libavdevice-dev libavutil-dev libavfilter-dev libswscale-dev \
+    libswresample-dev
+  /tmp/venv-whisper/bin/pip install -q -r pipeline/requirements.txt
+fi
 PYTHON=/tmp/venv-whisper/bin/python WHISPER=1 BURN=1 \
   bash pipeline/finish.sh out/ffmpeg.mp4
 echo "OK out/ffmpeg.mp4"

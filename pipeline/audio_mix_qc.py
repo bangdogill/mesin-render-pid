@@ -60,14 +60,33 @@ def mix(vo, sfx, out):
     run(["ffmpeg", "-y", "-i", vo, "-i", sfx, "-filter_complex", graph,
          "-map", "[mix]", "-ar", "48000", tmp])
     d = measure(tmp)
-    # Tahap 2: loudnorm linear dengan nilai terukur.
+    # Tahap 2: loudnorm linear dengan nilai terukur. linear=true = satu
+    # gain tetap, geseran LUFS persis sebesar gain. linear=false (dinamis)
+    # di klip pendek 3 detik undershoot ~1,15 dB di ffmpeg runner GitHub
+    # (run #6: threejs/hyperframes -15,15 LUFS, QC gagal), jadi jangan.
     af = (f"loudnorm=I={TARGET_I}:TP={TARGET_TP}:LRA=11:"
           f"measured_I={d['input_i']}:measured_TP={d['input_tp']}:"
           f"measured_LRA={d['input_lra']}:measured_thresh={d['input_thresh']}:"
-          f"offset={d['target_offset']}:linear=false")
+          f"offset={d['target_offset']}:linear=true")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     run(["ffmpeg", "-y", "-i", tmp, "-af", af, "-ar", "48000", out])
     os.remove(tmp)
+    # Tahap 3: koreksi iteratif. Ukur hasil, geser gain sebesar selisih
+    # ke target (limiter jaga true peak <= -1 dBTP), ukur lagi. Maks 3x
+    # sampai |LUFS - target| <= 0,25, jauh di dalam toleransi QC ±1,
+    # supaya beda versi ffmpeg/AAC tidak bikin borderline gagal lagi.
+    for _ in range(3):
+        d = measure(out)
+        diff = TARGET_I - float(d["input_i"])
+        if abs(diff) <= 0.25:
+            break
+        tmp = out + ".corr.wav"
+        run(["ffmpeg", "-y", "-i", out, "-af",
+             f"volume={diff:.2f}dB,alimiter=limit=0.89:level=false",
+             "-ar", "48000", tmp])
+        os.replace(tmp, out)
+        print(f"mix: koreksi loudness {diff:+.2f} dB "
+              f"(terukur {float(d['input_i']):.2f} LUFS)")
     print(f"mix: VO + SFX ducking + loudnorm dua tahap -> {out}")
 
 
