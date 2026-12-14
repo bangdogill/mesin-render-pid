@@ -1,0 +1,42 @@
+[
+ {
+  "word": "Header",
+  "start": 0,
+  "end": 0.35
+ },
+ {
+  "word": "dan",
+  "start": 0.35,
+  "end": 0.55
+ },
+ {
+  "word": "subtitle",
+  "start": 0.55,
+  "end": 1
+ },
+ {
+  "word": "sekarang",
+  "start": 1,
+  "end": 1.45
+ },
+ {
+  "word": "masuk",
+  "start": 1.45,
+  "end": 1.8
+ },
+ {
+  "word": "semua",
+  "start": 1.8,
+  "end": 2.2
+ },
+ {
+  "word": "mesin",
+  "start": 2.2,
+  "end": 2.6
+ },
+ {
+  "word": "render",
+  "start": 2.6,
+  "end": 3
+ }
+]

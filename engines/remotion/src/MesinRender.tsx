@@ -1,5 +1,6 @@
 import React from "react";
 import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from "remotion";
+import {Overlay, wordsContoh} from "./Overlay";
 export const MesinRender: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -14,6 +15,7 @@ export const MesinRender: React.FC = () => {
       <div style={{marginLeft: 60, marginTop: 260, height: 64, width: bar, backgroundColor: "#2ee6a8", borderRadius: 32}} />
       <div style={{position: "absolute", left: 300, top: 1400, width: 200, height: 200,
         borderRadius: "50%", backgroundColor: "#ffd166", transform: `translateY(${bola}px)`}} />
+      <Overlay kicker="MESIN RENDER" title="Remotion — satu template, banyak episode" badge="REMOTION" credit="CC : aset 3D polyfork (4.0)" words={wordsContoh} />
     </AbsoluteFill>
   );
 };

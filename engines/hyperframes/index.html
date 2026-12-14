@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920" />
-    <script src="./gsap.min.js"></script>
+    <script src="./gsap.min.js"></script><link rel="stylesheet" href="./overlay.css" /><script src="./overlay.js"></script>
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body {
@@ -24,7 +24,7 @@
         width: 0px; height: 60px; background: #06d6a0;
         left: 140px; top: 900px; border-radius: 30px;
       }
-      #title {
+      #judul {
         color: #ffffff; font-size: 80px; font-weight: 700;
         left: 60px; top: 620px; white-space: nowrap;
       }
@@ -47,7 +47,7 @@
       <div id="sun" class="clip" data-start="0" data-duration="3" data-track-index="0"></div>
       <div id="ball" class="clip" data-start="0" data-duration="3" data-track-index="0"></div>
       <div id="bar" class="clip" data-start="0" data-duration="3" data-track-index="0"></div>
-      <h1 id="title" class="clip" data-start="0" data-duration="3" data-track-index="0">HYPERFRAMES</h1>
+      <h1 id="judul" class="clip" data-start="0" data-duration="3" data-track-index="0">HYPERFRAMES</h1>
     </div>
     <script>
       window.__timelines = window.__timelines || {};
@@ -59,7 +59,24 @@
       // Green progress bar grows
       tl.fromTo("#bar", { width: 0 }, { width: 800, duration: 3, ease: "none" }, 0);
       // Title slides in from the left and fades in
-      tl.fromTo("#title", { x: -500, opacity: 0 }, { x: 0, opacity: 1, duration: 1, ease: "power3.out" }, 0);
+      tl.fromTo("#judul", { x: -500, opacity: 0 }, { x: 0, opacity: 1, duration: 1, ease: "power3.out" }, 0);
+      __overlay({parent:document.getElementById("root"),kicker:"MESIN RENDER",title:"HyperFrames — teks dan diagram",badge:"HYPERFRAMES",credit:"CC : aset 3D polyfork (4.0)",words:__wordsContoh});
+      // Subtitle digerakkan timeline (seek HyperFrames menekan callback):
+      // kelompok 3 kata muncul bergantian, kata aktif kuning.
+      const subEl = document.getElementById("subtitle"); subEl.innerHTML = "";
+      for (let i = 0; i < __wordsContoh.length; i += 3) {
+        const g = __wordsContoh.slice(i, i + 3);
+        const div = document.createElement("div"); div.style.opacity = "0";
+        g.forEach((w, j) => {
+          const sp = document.createElement("span"); sp.textContent = w.word;
+          div.appendChild(sp); if (j < g.length - 1) div.appendChild(document.createTextNode(" "));
+          tl.fromTo(sp, {color:"#e8f0f8"}, {color:"#ffd23f", duration:0.01}, w.start);
+          tl.to(sp, {color:"#e8f0f8", duration:0.01}, w.end);
+        });
+        subEl.appendChild(div);
+        tl.fromTo(div, {opacity:0}, {opacity:1, duration:0.01}, g[0].start);
+        tl.to(div, {opacity:0, duration:0.01}, Math.min(2.99, g[g.length-1].end + 0.15));
+      }
       window.__timelines["main"] = tl;
       tl.seek(0);
     </script>

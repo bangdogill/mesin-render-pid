@@ -1,0 +1,35 @@
+/* Standar overlay header/footer — settingan Hendra, 14 Des 2026.
+   Dipakai semua proyek: <link rel="stylesheet" href="../../engine/overlay.css">
+   Font Google Fonts (lisensi aman): Bitter, Roboto Slab, Josefin Slab. */
+@import url('https://fonts.googleapis.com/css2?family=Bitter:wght@500;700&family=Josefin+Slab:wght@500;700&family=Roboto+Slab:wght@700&display=swap');
+
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe3f2;
+  font-family:'Josefin Slab',serif}
+
+/* Header 12% atas: kicker + judul rata kiri, badge di atas kanan. */
+#header{position:fixed;top:0;left:0;right:0;height:12%;box-sizing:border-box;
+  padding:44px 56px 0;color:#fff;pointer-events:none;text-align:left;
+  background:linear-gradient(rgba(10,24,38,.72),rgba(10,24,38,0))}
+#kicker{font-family:'Bitter',serif;font-size:30px;font-weight:700;
+  letter-spacing:6px;color:#ffd23f;text-align:left;max-width:68%}
+#title{font-family:'Roboto Slab',serif;font-size:35px;font-weight:700;
+  line-height:1.15;margin-top:10px;text-align:left;max-width:68%;
+  text-shadow:0 3px 14px rgba(0,0,0,.5)}
+#badge{position:absolute;top:44px;right:56px;background:#ff7a1a;color:#fff;
+  font-family:'Bitter',serif;font-size:28px;font-weight:500;
+  padding:10px 22px;border-radius:999px}
+
+/* Footer 18% bawah: subtitle center, background gradasi seperti header. */
+#footer{position:fixed;left:0;right:0;bottom:0;height:18%;box-sizing:border-box;
+  display:flex;align-items:flex-start;justify-content:center;padding-top:36px;
+  pointer-events:none;
+  background:linear-gradient(rgba(10,24,38,0),rgba(10,24,38,.72))}
+#subtitle{font-family:'Josefin Slab',serif;padding:30px 44px;max-width:88%;
+  text-align:center;color:#e8f0f8;font-size:56px;font-weight:700;line-height:1.25;
+  text-shadow:0 3px 14px rgba(0,0,0,.6)}
+#subtitle .on{color:#ffd23f}
+
+/* Kredit CC: font sama seperti subtitle, 15px, rata kanan bawah. */
+#credit{position:fixed;right:28px;bottom:26px;text-align:right;
+  font-family:'Josefin Slab',serif;font-size:15px;font-weight:500;
+  color:rgba(255,255,255,.9);text-shadow:0 2px 8px rgba(0,0,0,.5)}
