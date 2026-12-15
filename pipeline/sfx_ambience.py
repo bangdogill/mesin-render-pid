@@ -14,6 +14,8 @@ Pakai:
 """
 import argparse, json, os, subprocess, sys
 
+FFMPEG = "/usr/bin/ffmpeg" if os.path.exists("/usr/bin/ffmpeg") else "ffmpeg"
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -63,7 +65,7 @@ def main():
                  f"amix=inputs={len(labels)}:duration=first:"
                  "dropout_transition=0[out]")
     os.makedirs(os.path.dirname(a.output) or ".", exist_ok=True)
-    cmd = ["ffmpeg", "-y", *inputs, "-filter_complex", graph,
+    cmd = [FFMPEG, "-y", *inputs, "-filter_complex", graph,
            "-map", "[out]", "-t", str(dur), "-ar", "48000", a.output]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:

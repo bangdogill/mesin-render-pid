@@ -20,6 +20,7 @@ if [ "${REFRAME:-0}" = "1" ]; then
   # Center-crop aman 9:16 (cek frame contoh dulu siapa yang kepotong).
   VF="crop=w='ih*9/16':h=ih:x='(iw-ih*9/16)*${CROP_X:-0.5}':y=0,scale=1080:1920,$CAPF"
 fi
-ffmpeg -y -i "$IN" -vf "$VF" -c:v libx264 -pix_fmt yuv420p -r 30 \
+FFMPEG=/usr/bin/ffmpeg; [ -x "$FFMPEG" ] || FFMPEG=ffmpeg
+"$FFMPEG" -y -i "$IN" -vf "$VF" -c:v libx264 -pix_fmt yuv420p -r 30 \
   -c:a copy "$OUT"
 echo "burn: $CAP -> $OUT"

@@ -12,8 +12,11 @@ set -euo pipefail
 VIDEO=$1
 VO=${2:-shared/vo-contoh.wav}
 SCRIPT=${3:-Header dan subtitle sekarang masuk semua mesin render}
-DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$VIDEO")
+FFMPEG=/usr/bin/ffmpeg; [ -x "$FFMPEG" ] || FFMPEG=ffmpeg
+FFPROBE=/usr/bin/ffprobe; [ -x "$FFPROBE" ] || FFPROBE=ffprobe
+DUR=$($FFPROBE -v error -show_entries format=duration -of csv=p=0 "$VIDEO")
 mkdir -p out
+echo "::notice title=finish::mulai $VIDEO ffmpeg=$FFMPEG"
 # VO contoh disimpan base64 (push konektor hanya teks UTF-8).
 if [ ! -f "$VO" ] && [ -f "$VO.b64" ]; then base64 -d "$VO.b64" > "$VO"; fi
 
@@ -34,7 +37,7 @@ if [ "${BURN:-0}" = "1" ]; then
   mv "${VIDEO%.mp4}.burn.mp4" "$VIDEO"
 fi
 TMP="${VIDEO%.mp4}.finish.mp4"
-ffmpeg -y -i "$VIDEO" -i out/mix.wav -map 0:v -map 1:a \
+"$FFMPEG" -y -i "$VIDEO" -i out/mix.wav -map 0:v -map 1:a \
   -c:v copy -c:a aac -ar 48000 -shortest "$TMP"
 mv "$TMP" "$VIDEO"
 echo "::notice title=finish::durasi video $DUR sfx $(sha256sum out/sfx.wav | cut -c1-12) mix $(sha256sum out/mix.wav | cut -c1-12)"

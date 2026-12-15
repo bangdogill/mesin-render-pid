@@ -14,6 +14,11 @@ Pakai:
 import argparse, json, os, re, subprocess, sys
 
 TARGET_I, TARGET_TP, TOL = -14.0, -1.0, 1.0
+# Paksa ffmpeg sistem: hyperframes/remotion membawa ffmpeg bundel di
+# node_modules/.bin yang menimpa PATH saat npm run, dan loudnorm-nya
+# beda perilaku (run #9: mix -15,5 LUFS TP mentok -1, QC gagal),
+# sedangkan ffmpeg sistem lolos -14,02 (gsap/threejs).
+FFMPEG = "/usr/bin/ffmpeg" if os.path.exists("/usr/bin/ffmpeg") else "ffmpeg"
 
 
 def run(cmd):
@@ -26,7 +31,7 @@ def run(cmd):
 
 def measure(path):
     """Ukur integrated loudness + true peak pakai loudnorm print_format."""
-    err = run(["ffmpeg", "-i", path, "-vn", "-af",
+    err = run([FFMPEG, "-i", path, "-vn", "-af",
                f"loudnorm=I={TARGET_I}:TP={TARGET_TP}:LRA=11:print_format=json",
                "-f", "null", "-"])
     m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", err, re.S)
@@ -61,7 +66,7 @@ def mix(vo, sfx, out):
              "attack=20:release=300[sfxd];"
              "[vo][sfxd]amix=inputs=2:duration=first:"
              "dropout_transition=0[mix]")
-    run(["ffmpeg", "-y", "-i", vo, "-i", sfx, "-filter_complex", graph,
+    run([FFMPEG, "-y", "-i", vo, "-i", sfx, "-filter_complex", graph,
          "-map", "[mix]", "-ar", "48000", tmp])
     d = measure(tmp)
     # Tahap 2: loudnorm linear dengan nilai terukur. linear=true = satu
@@ -73,7 +78,7 @@ def mix(vo, sfx, out):
           f"measured_LRA={d['input_lra']}:measured_thresh={d['input_thresh']}:"
           f"offset={d['target_offset']}:linear=true")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    run(["ffmpeg", "-y", "-i", tmp, "-af", af, "-ar", "48000", out])
+    run([FFMPEG, "-y", "-i", tmp, "-af", af, "-ar", "48000", out])
     os.remove(tmp)
     # Tahap 3: koreksi iteratif. Ukur hasil, geser gain sebesar selisih
     # ke target, ukur lagi. Maks 3x sampai |LUFS - target| <= 0,25,
@@ -91,7 +96,7 @@ def mix(vo, sfx, out):
         if gain <= 0.05 and diff > 0:
             break  # mentok true peak, QC akhir yang memutuskan
         tmp = out + ".corr.wav"
-        run(["ffmpeg", "-y", "-i", out, "-af", f"volume={gain:.2f}dB",
+        run([FFMPEG, "-y", "-i", out, "-af", f"volume={gain:.2f}dB",
              "-ar", "48000", tmp])
         os.replace(tmp, out)
         print(f"mix: koreksi loudness {gain:+.2f} dB "
