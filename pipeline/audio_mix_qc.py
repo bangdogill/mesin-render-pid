@@ -85,7 +85,7 @@ def mix(vo, sfx, out):
 
 
 def correct_loudness(out):
-    """Koreksi iteratif sampai |LUFS-target|<=0,25 dan TP<=-2,0.
+    """Koreksi iteratif sampai |LUFS-target|<=0,7 dan TP<=-2,0.
     Margin TP 2 dB: encode AAC bisa menaikkan true peak sampai +1 dB
     (run #11 gsap: mix TP -1,37 -> mp4 TP -0,37, QC gagal).
 
@@ -97,9 +97,14 @@ def correct_loudness(out):
         d = measure(out)
         i, tp = float(d["input_i"]), float(d["input_tp"])
         diff = TARGET_I - i
-        if abs(diff) <= 0.25 and tp <= -2.0:
+        if abs(diff) <= 0.7 and tp <= -2.0:
             break
-        if tp > -2.0 or diff > -2.0 - tp:
+        if tp > -2.0 and diff <= 0.7:
+            # TP margin cukup volume turun kecil; LUFS ikut turun
+            # sedikit tapi tetap di dalam toleransi QC +-1. Kompresor
+            # di sini mengayunkan LUFS jauh (run #12: -16,42 gagal).
+            af = f"volume={-2.0 - tp:.2f}dB"
+        elif tp > -2.0 or diff > -2.0 - tp:
             af = ("acompressor=threshold=-16dB:ratio=4:attack=5:"
                   f"release=150,volume={diff:.2f}dB")
         else:
