@@ -20,8 +20,8 @@ const server=http.createServer((req,res)=>{
 await new Promise(r=>server.listen(0,r));
 const port=server.address().port;
 fs.mkdirSync('out',{recursive:true});
-const ff=spawn('ffmpeg',['-y','-f','image2pipe','-framerate',String(FPS),'-i','-',
-  '-c:v','libx264','-pix_fmt','yuv420p','-r',String(FPS),`out/${OUT}.mp4`],{stdio:['pipe','inherit','inherit']});
+const ff=spawn('ffmpeg',['-y','-f','image2pipe','-vcodec','mjpeg','-framerate',String(FPS),'-i','-',
+  '-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-r',String(FPS),`out/${OUT}.mp4`],{stdio:['pipe','inherit','inherit']});
 let ffError=null;
 ff.on('error',e=>{ ffError=e; });
 ff.stdin.on('error',e=>{ ffError=ffError||e; });
@@ -44,7 +44,7 @@ try {
     // evaluate mencoba menserialisasi nilai itu, capture nyangkut selamanya
     // tanpa error (log berhenti sesudah banner ffmpeg).
     await page.evaluate(t=>{ window.__seek(t); },f/FPS);
-    const shot=await page.screenshot({type:'png',timeout:30000});
+    const shot=await page.screenshot({type:'jpeg',quality:88,timeout:30000});
     if(!ff.stdin.write(shot)) await new Promise(r=>ff.stdin.once('drain',r));
     if((f+1)%30===0) console.log(`frame ${f+1}/${FRAMES}`);
   }
