@@ -58,10 +58,11 @@ def qc(path):
 def mix(vo, sfx, out):
     # Tahap 1: ducking SFX di bawah VO + ukur loudness hasil mix.
     tmp = out + ".tmp.wav"
-    # Kompresor+limiter di VO dulu: puncak VO mentah 0 dB bikin loudnorm
-    # linear mentok di true peak dan LUFS tidak sampai target.
+    # Kompresor di VO dulu. Tanpa alimiter: auto-level bawaannya beda
+    # perilaku antar versi ffmpeg runner (mix TP -2,49 vs -2,86 dan
+    # mp4 TP melonjak ke -0,26 di satu tipe runner, run #13).
     graph = ("[0:a]acompressor=threshold=-20dB:ratio=4:attack=5:"
-             "release=150,alimiter=limit=0.89,asplit=2[vo][key];"
+             "release=150,asplit=2[vo][key];"
              "[1:a][key]sidechaincompress=threshold=0.02:ratio=8:"
              "attack=20:release=300[sfxd];"
              "[vo][sfxd]amix=inputs=2:duration=first:"
