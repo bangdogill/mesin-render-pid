@@ -8,7 +8,9 @@ import path from 'node:path';
 
 const engine = process.argv[2];
 if (!['threejs','gsap'].includes(engine)) { console.error('mesin: threejs|gsap'); process.exit(1); }
-const W=1080,H=1920,FPS=30,DUR=3,FRAMES=FPS*DUR;
+const W=1080,H=1920,FPS=30,DUR=Number(process.env.DUR||3),FRAMES=Math.round(FPS*DUR);
+const PAGE=process.env.PAGE||`engines/${engine}/index.html`;
+const OUT=process.env.OUT||engine;
 const root = process.cwd();
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json'};
 const server=http.createServer((req,res)=>{
@@ -19,7 +21,7 @@ await new Promise(r=>server.listen(0,r));
 const port=server.address().port;
 fs.mkdirSync('out',{recursive:true});
 const ff=spawn('ffmpeg',['-y','-f','image2pipe','-framerate',String(FPS),'-i','-',
-  '-c:v','libx264','-pix_fmt','yuv420p','-r',String(FPS),`out/${engine}.mp4`],{stdio:['pipe','inherit','inherit']});
+  '-c:v','libx264','-pix_fmt','yuv420p','-r',String(FPS),`out/${OUT}.mp4`],{stdio:['pipe','inherit','inherit']});
 let ffError=null;
 ff.on('error',e=>{ ffError=e; });
 ff.stdin.on('error',e=>{ ffError=ffError||e; });
@@ -32,8 +34,8 @@ try {
   page.setDefaultTimeout(30000);
   page.on('pageerror',e=>console.error('pageerror:',e.message));
   page.on('console',m=>{ if(m.type()==='error') console.error('console:',m.text()); });
-  await page.goto(`http://127.0.0.1:${port}/engines/${engine}/index.html`,{timeout:30000});
-  await page.waitForFunction(()=>window.__ready===true,{timeout:30000});
+  await page.goto(`http://127.0.0.1:${port}/${PAGE}`,{timeout:60000});
+  await page.waitForFunction(()=>window.__ready===true,{timeout:120000});
   console.log(`capture ${engine}: ${FRAMES} frame`);
   for(let f=0;f<FRAMES;f++){
     if(ffError) throw ffError;
@@ -48,7 +50,7 @@ try {
   }
   ff.stdin.end();
   await ffDone;
-  console.log('OK out/'+engine+'.mp4');
+  console.log('OK out/'+OUT+'.mp4');
 } catch(e) {
   console.error('capture gagal:',e.message);
   try{ ff.stdin.destroy(); }catch{}

@@ -1,0 +1,173 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../shared/overlay.css"><script src="../../shared/overlay.js"></script>
+<style>html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#9fd3e8}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js"}}</script></head>
+<body><script type="module">
+import * as THREE from 'three';
+import { registry } from './assets/register_all.js';
+import { seekAsset } from './core/animate.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(1080, 1920);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd3e8);
+scene.fog = new THREE.Fog(0x9fd3e8, 45, 110);
+const cam = new THREE.PerspectiveCamera(46, 1080 / 1920, 0.1, 300);
+
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.8);
+sun.position.set(14, 22, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
+sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
+sun.shadow.camera.far = 60;
+scene.add(sun, new THREE.HemisphereLight(0xcfe8ff, 0x8a6b45, 0.95));
+
+const mat = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.95, metalness: 0 });
+function box(w, h, d, c, x, y, z, ry = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+  m.position.set(x, y, z); m.rotation.y = ry;
+  m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
+}
+function cone(r, h, c, x, y, z, seg = 7) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, seg), mat(c));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
+}
+
+// Tanah + pad kerja + latar berlapis
+const ground = box(90, 1, 90, 0x7fae56, 0, -0.5, -6);
+ground.castShadow = false;
+box(17, 0.14, 15, 0xc9a86a, 0.4, 0.07, 1.2);            // pad tanah kerja
+box(17.6, 0.08, 15.6, 0xb8945a, 0.4, 0.02, 1.2);
+cone(16, 9, 0x6d9a5b, -24, 4.5, -34, 6);                 // bukit latar
+cone(20, 12, 0x5d8a52, 26, 6, -40, 6);
+cone(13, 7, 0x7cab64, 2, 3.5, -46, 6);
+for (const [x, z, s] of [[-13, -16, 1.2], [-10.5, -13, 0.9], [13, -15, 1.1], [16, -11, 0.85], [-16, -8, 1], [18, -5, 0.95]]) {
+  cone(1.1 * s, 3.4 * s, 0x2f6b3a, x, 1.7 * s + 0.7, z, 7);   // pinus sederhana
+  box(0.28 * s, 1.1 * s, 0.28 * s, 0x6b4a2f, x, 0.55 * s, z);
+}
+
+// Gundukan tanah di titik gali (depan excavator)
+const pile = cone(2.5, 1.9, 0x7a5230, 0.4, 0.95, 5.4, 9);
+cone(1.5, 1.1, 0x8a5f36, 2.1, 0.55, 6.3, 8);
+cone(1.2, 0.9, 0x6b4a2f, -1.4, 0.45, 6.6, 8);
+
+// Aset kit final
+const excavator = registry.create('excavator');
+excavator.position.set(0, 0.14, -1);
+scene.add(excavator);
+
+const skip = registry.create('dumpster_skip');
+skip.position.set(4.6, 0.14, 1.4);
+skip.rotation.y = -0.95;
+scene.add(skip);
+
+const foreman = registry.create('foreman');
+foreman.position.set(7.2, 0.14, 8.8);
+foreman.rotation.y = -0.85;
+scene.add(foreman);
+
+for (const [x, z] of [[-6.8, 7.6], [-3.4, 8.2], [7.6, 6.4], [8.2, 2.6]]) {
+  const c = registry.create('traffic_cone');
+  c.position.set(x, 0.14, z); scene.add(c);
+}
+const barrier = registry.create('safety_barrier');
+barrier.position.set(-7.4, 0.14, 0.5); barrier.rotation.y = Math.PI / 2;
+scene.add(barrier);
+
+// Tanah jatuh saat buang (muncul hanya fase uncurl di atas bak)
+const falling = new THREE.Group();
+for (let i = 0; i < 9; i++) {
+  const r = 0.16 + (i % 3) * 0.07;
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat(i % 2 ? 0x7a5230 : 0x8a5f36));
+  m.position.set(Math.sin(i * 2.4) * 0.55, -i * 0.34, Math.cos(i * 1.9) * 0.4);
+  m.castShadow = true; falling.add(m);
+}
+falling.position.set(4.6, 4.6, 1.4);
+falling.visible = false;
+scene.add(falling);
+// Tanah yang sudah masuk bak
+const inSkip = cone(1.15, 0.8, 0x7a5230, 4.6, 1.35, 1.4, 8);
+inSkip.scale.setScalar(0.001);
+
+// Subtitle per beat (teks saja, VO belum diputuskan)
+const BEATS = [
+  [0, 4, 'Tanah segini dipindah pakai apa?'],
+  [4, 9, 'Bucket menggigit tanah, lalu melipat ke dalam'],
+  [9, 15, 'Boom mengangkat, badan atas berputar'],
+  [15, 20, 'Bucket membuka, tanah jatuh ke bak'],
+  [20, 25, 'Kosong, lalu kembali ke titik gali'],
+  [25, 30, 'Satu siklus, tanah berpindah'],
+];
+const words = [];
+for (const [a, b, text] of BEATS) {
+  const ws = text.split(' ');
+  ws.forEach((w, i) => words.push({ word: w, start: a + (b - a) * i / ws.length, end: a + (b - a) * (i + 1) / ws.length }));
+}
+__overlay({ kicker: 'KONSTRUKSI · ILUSTRASI', title: 'Excavator Mindahin Tanah', badge: 'KIT FINAL', credit: 'Faceted 3D Studio Kit', words });
+
+// Peta waktu video -> waktu siklus excavator (12 dtk)
+const MAP = [[0, 0], [4, 0], [9, 1.92], [15, 6.0], [20, 7.44], [25, 12], [30, 13.92]];
+function cycleT(t) {
+  for (let i = 1; i < MAP.length; i++) {
+    if (t <= MAP[i][0]) {
+      const [a, va] = MAP[i - 1], [b, vb] = MAP[i];
+      return va + (vb - va) * (t - a) / (b - a);
+    }
+  }
+  return 13.92;
+}
+// Kamera per beat: [waktu, posisi, lookAt]
+const CAM = [
+  [0, [13.5, 7.2, 21.5], [0.4, 2.6, 0.8]],
+  [4, [12.8, 6.6, 20.5], [0.4, 2.6, 1.2]],
+  [9, [10.8, 5.4, 18.0], [0.2, 2.2, 3.0]],
+  [15, [14.5, 7.8, 17.5], [1.4, 3.0, 0.8]],
+  [20, [13.8, 6.6, 18.0], [2.6, 2.6, 1.2]],
+  [25, [13.0, 6.9, 20.2], [0.6, 2.6, 1.0]],
+  [30, [13.5, 7.2, 21.5], [0.4, 2.6, 0.8]],
+];
+const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+function camAt(t) {
+  for (let i = 1; i < CAM.length; i++) {
+    if (t <= CAM[i][0]) {
+      const [a, pa, la] = CAM[i - 1], [b, pb, lb] = CAM[i];
+      const k = smooth((t - a) / (b - a));
+      const L = (u, v) => u + (v - u) * k;
+      cam.position.set(L(pa[0], pb[0]), L(pa[1], pb[1]), L(pa[2], pb[2]));
+      cam.lookAt(L(la[0], lb[0]), L(la[1], lb[1]), L(la[2], lb[2]));
+      return;
+    }
+  }
+}
+
+window.__seek = t => {
+  __subtitle(t);
+  seekAsset(excavator, cycleT(t));
+  seekAsset(foreman, t, t >= 25 ? 'point_explain' : 'idle_breathe');
+  // tanah jatuh: fase buang 15,8-19,2
+  if (t >= 15.8 && t <= 19.4) {
+    falling.visible = true;
+    const k = (t - 15.8) / 3.6;
+    falling.position.y = 4.6 - k * 2.2;
+    falling.scale.setScalar(Math.min(1, k * 3) * (1 - Math.max(0, k - 0.75) * 2.4));
+  } else falling.visible = false;
+  const fillK = Math.min(1, Math.max(0, (t - 16.4) / 2.6));
+  inSkip.scale.setScalar(Math.max(0.001, fillK));
+  // gundukan menyusut sedikit sesudah gali pertama
+  const digK = Math.min(1, Math.max(0, (t - 4) / 5));
+  pile.scale.set(1 - digK * 0.07, 1 - digK * 0.12, 1 - digK * 0.07);
+  camAt(t);
+  renderer.render(scene, cam);
+};
+window.__debug={scene,cam,excavator,foreman,skip};
+window.__seek(0);
+window.__ready = true;
+</script></body></html>
