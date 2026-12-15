@@ -25,7 +25,25 @@ echo "::notice title=ffmpeg-engine::gradients beres, pasang venv whisper"
 # av dipasang dari wheel binary; kalau python runner tidak punya wheel
 # (run #6: pip build sdist av gagal, libav dev tidak ada), pasang paket
 # dev libav lewat apt lalu ulangi pip supaya build sdist bisa jalan.
-python3 -m venv /tmp/venv-whisper
+# Python runner 3.14: tokenizers/av 14.2 tidak ada wheel cp314 dan
+# build sdist gagal (run #11). Venv whisper wajib python <=3.13:
+# pakai yang terpasang bila ada, selain itu unduh via uv.
+PYBIN=""
+for c in python3.12 python3.13 python3.11 \
+    /opt/hostedtoolcache/Python/3.12*/x64/bin/python3.12 \
+    /opt/hostedtoolcache/Python/3.13*/x64/bin/python3.13; do
+  if command -v "$c" >/dev/null 2>&1; then PYBIN=$c; break; fi
+done
+if [ -n "$PYBIN" ]; then
+  echo "::notice title=ffmpeg-engine::venv whisper pakai $PYBIN"
+  "$PYBIN" -m venv /tmp/venv-whisper
+else
+  echo "::notice title=ffmpeg-engine::python <=3.13 tidak ada, unduh via uv"
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  export PATH="$HOME/.local/bin:$PATH"
+  uv python install 3.12
+  uv venv --seed --python 3.12 /tmp/venv-whisper
+fi
 if ! /tmp/venv-whisper/bin/pip install -q --prefer-binary \
     -r pipeline/requirements.txt; then
   echo "pip gagal (wheel av tidak ada?), pasang libav dev lalu ulangi"
