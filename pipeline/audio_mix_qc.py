@@ -43,6 +43,10 @@ def qc(path):
     print(f"qc {path}: {i:.2f} LUFS (target {TARGET_I}±{TOL}), "
           f"true peak {tp:.2f} dBTP (maks {TARGET_TP}) -> "
           + ("LOLOS" if ok else "GAGAL"))
+    # Anotasi GitHub Actions: angka QC terbaca dari API annotations
+    # tanpa membuka log job (log butuh auth, anotasi publik).
+    print(f"::{'notice' if ok else 'error'} title=QC loudness::"
+          f"{path} {i:.2f} LUFS TP {tp:.2f} dBTP")
     return ok
 
 

@@ -37,5 +37,6 @@ TMP="${VIDEO%.mp4}.finish.mp4"
 ffmpeg -y -i "$VIDEO" -i out/mix.wav -map 0:v -map 1:a \
   -c:v copy -c:a aac -ar 48000 -shortest "$TMP"
 mv "$TMP" "$VIDEO"
+echo "::notice title=finish::durasi video $DUR sfx $(sha256sum out/sfx.wav | cut -c1-12) mix $(sha256sum out/mix.wav | cut -c1-12)"
 "${PYTHON:-python3}" pipeline/audio_mix_qc.py --check "$VIDEO"
 echo "finish: $VIDEO"
