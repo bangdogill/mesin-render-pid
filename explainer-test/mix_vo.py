@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""VO Piper per segmen caption demo machine-cutaway-3d, mix + loudnorm -14 LUFS.
+Pakai: mix_vo.py <input-novoice.mp4> <output.mp4>
+Model Piper di /tmp/en_US-lessac-medium.onnx (diunduh workflow)."""
+import subprocess, sys, os
+
+SEGMENTS = [  # (mulai_detik, teks) sesuai caption demo upstream
+    (0.2, "What lifts a bulldozer's blade?"),
+    (3.6, "Two hydraulic cylinders pull it up."),
+    (7.0, "Inside each barrel, a piston slides with the rod."),
+    (11.0, "Oil pushes the piston in, pulling the rod back."),
+    (15.0, "Pressure on the other side pushes the rod out."),
+    (19.0, "When both rods pull together, the blade swings up."),
+]
+MODEL = "/tmp/en_US-lessac-medium.onnx"
+
+def run(cmd, **kw):
+    print("+", " ".join(cmd)); subprocess.run(cmd, check=True, **kw)
+
+def main():
+    inp, out = sys.argv[1], sys.argv[2]
+    wavs = []
+    for i, (start, text) in enumerate(SEGMENTS):
+        wav = f"/tmp/vo{i}.wav"
+        run(["piper", "--model", MODEL, "--output_file", wav],
+            input=text.encode())
+        wavs.append((start, wav))
+    inputs = ["-i", inp]
+    for _, wav in wavs:
+        inputs += ["-i", wav]
+    delays = ";".join(
+        f"[{i+1}:a]adelay={int(s*1000)}|{int(s*1000)}[v{i}]"
+        for i, (s, _) in enumerate(wavs))
+    mix_in = "".join(f"[v{i}]" for i in range(len(wavs)))
+    fc = (f"{delays};{mix_in}amix=inputs={len(wavs)}:normalize=0[vo];"
+          f"[0:a]volume=0.35[bg];[bg][vo]amix=inputs=2:normalize=0,"
+          f"loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
+    run(["ffmpeg", "-y", "-v", "error", *inputs,
+         "-filter_complex", fc, "-map", "0:v", "-map", "[aout]",
+         "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", out])
+    print("OK", out, os.path.getsize(out), "bytes")
+
+if __name__ == "__main__":
+    main()
