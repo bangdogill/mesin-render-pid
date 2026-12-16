@@ -1,0 +1,72 @@
+name: explainer-cutaway-tes
+
+# Tes 1 gaya doorlessai/explainer-video (MIT): machine-cutaway-3d, 9:16.
+# Engine di-clone di runner (publik), tidak disimpan di repo ini.
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Clone engine explainer-video (pinned)
+        run: |
+          git clone https://github.com/doorlessai/explainer-video.git engine
+          cd engine && git checkout 87e202fa6ffae90bac864def87792cfb425f0c62
+          npm install --no-audit --no-fund
+          # Timeout bawaan terlalu pendek untuk headless software-GPU
+          sed -i 's/timeout: 12000/timeout: 90000/g' core/render/readcheck.mjs core/build-film.mjs
+          sed -i 's/timeout: 15000/timeout: 90000/g' core/render/render-video.mjs
+          find styles -mindepth 1 -maxdepth 1 -type d | wc -l
+
+      - name: Readcheck QA dua aspek
+        working-directory: engine
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node core/render/readcheck.mjs machine-cutaway-3d --aspect both
+
+      - name: Render 9:16 tanpa VO (foley+bgm dari engine)
+        working-directory: engine
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          mkdir -p out
+          node core/build-film.mjs machine-cutaway-3d --aspect 9:16 --fps 30 \
+            --no-voice --out out/cutaway-novoice.mp4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: VO Piper + mix -14 LUFS + lembar kontak
+        run: |
+          pip install --quiet piper-tts
+          curl -sL -o /tmp/en_US-lessac-medium.onnx \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx
+          curl -sL -o /tmp/en_US-lessac-medium.onnx.json \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json
+          python3 explainer-test/mix_vo.py \
+            engine/out/cutaway-novoice.mp4 explainer-video-tes-cutaway.mp4
+          ffmpeg -y -v error -i explainer-video-tes-cutaway.mp4 \
+            -vf "fps=1/4,scale=270:480,tile=3x2" -frames:v 1 \
+            explainer-video-tes-cutaway-kontak.png
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate \
+            -show_entries format=duration -of default=noprint_wrappers=1 \
+            explainer-video-tes-cutaway.mp4
+          ffmpeg -i explainer-video-tes-cutaway.mp4 -af loudnorm=print_format=json \
+            -f null - 2>&1 | tail -15
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: explainer-cutaway-tes
+          path: |
+            explainer-video-tes-cutaway.mp4
+            explainer-video-tes-cutaway-kontak.png
+          if-no-files-found: error
