@@ -1,0 +1,85 @@
+# Tes 1 gaya petergpt/cpp-3d-styles (MIT) di GitHub Actions.
+# workflow_dispatch saja, TANPA pemicu push, supaya tidak ada render tak sengaja.
+# Render penuh di runner; VM hanya still 1 frame (perintah Hendra).
+name: cpp-3d-tes
+
+"on":
+  workflow_dispatch:
+    inputs:
+      style:
+        description: "Nomor gaya cpp-3d-styles"
+        required: true
+        default: "503"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      STYLE: ${{ inputs.style }}
+      PINNED_COMMIT: 839fc738a85513fc7bd14fb36076029e3d6ac89f
+    steps:
+      - name: Validasi nomor gaya
+        run: |
+          case "$STYLE" in
+            ''|*[!0-9]*) echo "Nomor gaya harus angka: $STYLE"; exit 1 ;;
+          esac
+          echo "Gaya: $STYLE"
+
+      - name: Pasang clang + ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang ffmpeg
+          clang++ --version | head -1
+          ffmpeg -version | head -1
+          python3 --version
+
+      - name: Clone cpp-3d-styles commit terpin
+        run: |
+          git clone --quiet https://github.com/petergpt/cpp-3d-styles.git cpp-src
+          cd cpp-src
+          git checkout --quiet "$PINNED_COMMIT"
+          test "$(git rev-parse HEAD)" = "$PINNED_COMMIT"
+          echo "Commit terverifikasi: $(git rev-parse HEAD)"
+
+      - name: Lookup + extract gaya
+        run: |
+          cd cpp-src
+          python3 styles.py show "$STYLE" --full | tee "$GITHUB_WORKSPACE/show-$STYLE.txt"
+          python3 styles.py extract "$STYLE" "$GITHUB_WORKSPACE/study-$STYLE"
+          ls -la "$GITHUB_WORKSPACE/study-$STYLE"
+
+      - name: Render penuh 6 detik
+        run: |
+          cd "$GITHUB_WORKSPACE/study-$STYLE"
+          time bash run.sh
+          ls -la clips/
+
+      - name: ffprobe + lembar kontak + frame cek
+        run: |
+          cd "$GITHUB_WORKSPACE/study-$STYLE"
+          CLIP=$(ls clips/*.mp4 | head -1)
+          echo "Clip: $CLIP"
+          ffprobe -v error -show_streams -show_format "$CLIP" | tee "$GITHUB_WORKSPACE/ffprobe-$STYLE.txt"
+          ffmpeg -hide_banner -loglevel error -y -i "$CLIP" \
+            -vf "fps=1,scale=341:192,tile=3x2" -frames:v 1 \
+            "$GITHUB_WORKSPACE/kontak-$STYLE.png"
+          ffmpeg -hide_banner -loglevel error -y -ss 3.17 -i "$CLIP" \
+            -frames:v 1 "$GITHUB_WORKSPACE/frame-cek-$STYLE.png"
+          ls -la "$GITHUB_WORKSPACE"/*.png "$GITHUB_WORKSPACE"/*.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpp-3d-tes-${{ inputs.style }}
+          if-no-files-found: error
+          path: |
+            study-${{ inputs.style }}/clips/*.mp4
+            kontak-${{ inputs.style }}.png
+            frame-cek-${{ inputs.style }}.png
+            ffprobe-${{ inputs.style }}.txt
+            show-${{ inputs.style }}.txt
