@@ -28,8 +28,10 @@ jobs:
           sed -i 's/timeout: 12000/timeout: 90000/g' core/render/readcheck.mjs core/build-film.mjs
           sed -i 's/timeout: 15000/timeout: 90000/g' core/render/render-video.mjs
           find styles -mindepth 1 -maxdepth 1 -type d | wc -l
-      - name: Pasang numpy + Pillow + scipy
-        run: pip3 install --quiet --break-system-packages numpy pillow scipy || pip3 install --quiet numpy pillow scipy
+      - name: Pasang numpy + Pillow + scipy + ffmpeg
+        run:  |
+          pip3 install --quiet --break-system-packages numpy pillow scipy || pip3 install --quiet numpy pillow scipy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - name: Readcheck QA dua aspek
         continue-on-error: true
