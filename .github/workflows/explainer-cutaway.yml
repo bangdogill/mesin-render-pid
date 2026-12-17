@@ -30,7 +30,7 @@ jobs:
           find styles -mindepth 1 -maxdepth 1 -type d | wc -l
 
       - name: Readcheck QA dua aspek
-          continue-on-error: true
+        continue-on-error: true
         working-directory: engine
         env:
           CHROME_PATH: /usr/bin/google-chrome
