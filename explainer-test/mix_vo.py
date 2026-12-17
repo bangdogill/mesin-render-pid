@@ -29,6 +29,14 @@ SEGMENTS_BY_STYLE = {
     (14.08, "The cable runs along the seabed, all the way across the Atlantic."),
     (19.08, "On the far shore, a local network delivers the video to your screen."),
  ],
+ "structural-load-sketch": [  # caption demo upstream, 6 bab x 4 dtk
+    (0.12, "What keeps a retaining wall upright?"),
+    (4.12, "Soil pushes harder as depth increases."),
+    (8.12, "Shear and bending moment peak at the base."),
+    (12.12, "If resistance falls short, the wall slides."),
+    (16.12, "The wall can also tip about its toe."),
+    (20.12, "Soil on the heel helps hold the wall down."),
+ ],
 }
 MODEL = "/tmp/en_US-lessac-medium.onnx"
 
