@@ -28,7 +28,7 @@ jobs:
           sed -i 's/timeout: 12000/timeout: 90000/g' core/render/readcheck.mjs core/build-film.mjs
           sed -i 's/timeout: 15000/timeout: 90000/g' core/render/render-video.mjs
           find styles -mindepth 1 -maxdepth 1 -type d | wc -l
-        - name: Pasang numpy + Pillow
+      - name: Pasang numpy + Pillow
         run: pip3 install --quiet --break-system-packages numpy pillow || pip3 install --quiet numpy pillow
 
       - name: Readcheck QA dua aspek
