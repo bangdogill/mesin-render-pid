@@ -20,6 +20,15 @@ SEGMENTS_BY_STYLE = {
     (14.6, "Their magnetic field rotates, pulling the rotor around."),
     (19.6, "The spinning shaft drives the fan."),
  ],
+ "civic-infra-exploded": [  # caption demo upstream; dua kalimat terpotong digabung
+    (0.18, "How does a video cross an ocean?"),
+    (4.08, "It starts with a pulse of light."),
+    (6.36, "A buried line takes it to the coast."),
+    (9.10, "Steel wire protects the cable."),
+    (11.55, "Glass fibers carry the light."),
+    (14.08, "The cable runs along the seabed, all the way across the Atlantic."),
+    (19.08, "On the far shore, a local network delivers the video to your screen."),
+ ],
 }
 MODEL = "/tmp/en_US-lessac-medium.onnx"
 
