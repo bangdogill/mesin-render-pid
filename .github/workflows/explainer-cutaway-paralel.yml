@@ -1,0 +1,243 @@
+name: explainer-paralel-tes
+
+# Render paralel pecah potongan doorlessai/explainer-video (MIT), 9:16.
+# Engine di-clone di runner (pinned), tidak disimpan di repo ini.
+# prep: readcheck + meta + audio utuh (foley/bgm) + hitung potongan frame.
+# render: matrix N potong, video saja (tanpa audio), seek per frame persis.
+# gabung: concat + audio utuh + VO Piper + -14 LUFS + lembar kontak.
+on:
+  workflow_dispatch:
+    inputs:
+      style:
+        description: Gaya explainer-video
+        type: string
+        default: lesics-engineering-3d
+      chunks:
+        description: Jumlah potongan render paralel
+        type: string
+        default: "4"
+
+env:
+  STYLE: ${{ inputs.style || 'lesics-engineering-3d' }}
+  CHUNKS: ${{ inputs.chunks || '4' }}
+  FPS: "30"
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      duration: ${{ steps.plan.outputs.duration }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Clone engine explainer-video (pinned)
+        run: |
+          git clone https://github.com/doorlessai/explainer-video.git engine
+          cd engine && git checkout 87e202fa6ffae90bac864def87792cfb425f0c62
+          npm install --no-audit --no-fund
+          sed -i 's/timeout: 12000/timeout: 90000/g' core/render/readcheck.mjs core/build-film.mjs
+          sed -i 's/timeout: 15000/timeout: 90000/g' core/render/render-video.mjs
+
+      - name: Pasang numpy + Pillow + scipy + ffmpeg
+        run: |
+          pip3 install --quiet --break-system-packages numpy pillow scipy || pip3 install --quiet numpy pillow scipy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Readcheck QA dua aspek
+        continue-on-error: true
+        working-directory: engine
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node core/render/readcheck.mjs "$STYLE" --aspect both
+
+      - name: Ambil meta gaya (durasi, bgm, events) dari halaman
+        working-directory: engine
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          cat > meta-extract.mjs <<'EOF'
+          import fs from "node:fs";
+          import { startStaticServer, REPO_ROOT } from "./core/render/server.mjs";
+          import { launchHeadlessBrowser, resolveTargetUrl } from "./core/render/browser.mjs";
+          const target = process.argv[2];
+          const resolved = resolveTargetUrl(target, "", REPO_ROOT);
+          const srv = await startStaticServer({ rootDir: REPO_ROOT, extraMount: resolved.extraMount });
+          const browser = await launchHeadlessBrowser();
+          try {
+            const ctx = await browser.newContext({ viewport: { width: 1080, height: 1920 } });
+            const page = await ctx.newPage();
+            const extraQ = resolved.extraQuery ? `&${resolved.extraQuery}` : "";
+            await page.goto(`${srv.baseUrl}${resolved.urlPath}?aspect=9%3A16&capture=1${extraQ}`, { waitUntil: "networkidle" });
+            await page.waitForFunction(() => window.READY === true, null, { timeout: 90000 });
+            const meta = await page.evaluate(() => ({
+              duration: window.DUR || (window.EXPLAINER_META && window.EXPLAINER_META.duration) || 12,
+              bgm: (window.EXPLAINER_META && window.EXPLAINER_META.bgm) || "editorial_pulse",
+              events: window.EV || (window.EXPLAINER_META && window.EXPLAINER_META.events) || [],
+            }));
+            fs.writeFileSync("meta.json", JSON.stringify(meta));
+            console.log(JSON.stringify(meta));
+          } finally { await browser.close(); await srv.close(); }
+          EOF
+          node meta-extract.mjs "$STYLE"
+
+      - name: Audio utuh foley+bgm (mix_master, tanpa VO)
+        working-directory: engine
+        run: |
+          python3 - <<'EOF'
+          import json
+          m = json.load(open("meta.json"))
+          json.dump(m["events"], open("events.json", "w"))
+          open("meta.env", "w").write(f"DUR={m['duration']}\nBGM={m['bgm']}\n")
+          EOF
+          set -a; . ./meta.env; set +a
+          python3 core/audio/mix_master.py --duration "$DUR" --bgm "$BGM" \
+            --events-json events.json --out ../mix.wav
+          ls -la ../mix.wav
+
+      - name: Hitung potongan frame
+        id: plan
+        working-directory: engine
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          dur = float(json.load(open("meta.json"))["duration"])
+          fps, n = int(os.environ["FPS"]), int(os.environ["CHUNKS"])
+          total = round(dur * fps)
+          base, extra = divmod(total, n)
+          chunks, f0 = [], 0
+          for i in range(n):
+              frames = base + (1 if i < extra else 0)
+              chunks.append({"i": i, "start": round(f0 / fps, 6),
+                             "dur": round(frames / fps, 6), "frames": frames})
+              f0 += frames
+          assert f0 == total, (f0, total)
+          print("total frames", total, chunks)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"matrix={json.dumps({'include': chunks})}\n")
+              fh.write(f"duration={dur}\n")
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: explainer-audio-${{ env.STYLE }}
+          path: mix.wav
+          if-no-files-found: error
+
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prep.outputs.matrix) }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Clone engine + patch --start + ffmpeg
+        run: |
+          git clone https://github.com/doorlessai/explainer-video.git engine
+          cd engine && git checkout 87e202fa6ffae90bac864def87792cfb425f0c62
+          npm install --no-audit --no-fund
+          sed -i 's/timeout: 15000/timeout: 90000/g' core/render/render-video.mjs
+          python3 - <<'EOF'
+          p = "core/render/render-video.mjs"; s = open(p).read()
+          old = 'duration: getOpt("--duration") ? Number(getOpt("--duration")) : null,'
+          new = old + '\n    startTime: Number(getOpt("--start", "0")),'
+          assert old in s and "--start" not in s
+          open(p, "w").write(s.replace(old, new, 1))
+          print("patch --start OK")
+          EOF
+          node --check core/render/render-video.mjs
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Render potongan ${{ matrix.i }} (frame mulai ${{ matrix.start }}s, ${{ matrix.frames }} frame)
+        working-directory: engine
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          mkdir -p out
+          node core/render/render-video.mjs "$STYLE" --aspect 9:16 --fps "$FPS" \
+            --start "${{ matrix.start }}" --duration "${{ matrix.dur }}" \
+            --out out/chunk.mp4
+          ffprobe -v error -show_entries stream=width,height,nb_frames,r_frame_rate \
+            -show_entries format=duration -of default=noprint_wrappers=1 out/chunk.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: explainer-chunk-${{ env.STYLE }}-${{ matrix.i }}
+          path: engine/out/chunk.mp4
+          if-no-files-found: error
+
+  gabung:
+    needs: [prep, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: explainer-chunk-${{ env.STYLE }}-*
+          path: chunks
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: explainer-audio-${{ env.STYLE }}
+          path: audio
+
+      - name: Sambung potongan (re-encode) + tempel audio utuh
+        run: |
+          ls -R chunks audio
+          for d in $(ls chunks | sort -V); do
+            echo "file '$PWD/chunks/$d/chunk.mp4'" >> concat.txt
+          done
+          cat concat.txt
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt \
+            -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -r "$FPS" \
+            -movflags +faststart silent.mp4
+          ffmpeg -y -v error -i silent.mp4 -i audio/mix.wav \
+            -c:v copy -c:a aac -b:a 192k -shortest \
+            -movflags +faststart novoice.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate \
+            -show_entries format=duration -of default=noprint_wrappers=1 novoice.mp4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: VO Piper + mix -14 LUFS + lembar kontak
+        run: |
+          pip install --quiet piper-tts
+          curl -sL -o /tmp/en_US-lessac-medium.onnx \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx
+          curl -sL -o /tmp/en_US-lessac-medium.onnx.json \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json
+          python3 explainer-test/mix_vo.py \
+            novoice.mp4 "explainer-video-tes-$STYLE.mp4" "$STYLE"
+          ffmpeg -y -v error -i explainer-video-tes-$STYLE.mp4 \
+            -vf "fps=1/4,scale=270:480,tile=3x2" -frames:v 1 \
+            explainer-video-tes-$STYLE-kontak.png
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate \
+            -show_entries format=duration -of default=noprint_wrappers=1 \
+            explainer-video-tes-$STYLE.mp4
+          ffmpeg -i explainer-video-tes-$STYLE.mp4 -af loudnorm=print_format=json \
+            -f null - 2>&1 | tail -15
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: explainer-tes-${{ env.STYLE }}
+          path: |
+            explainer-video-tes-${{ env.STYLE }}.mp4
+            explainer-video-tes-${{ env.STYLE }}-kontak.png
+          if-no-files-found: error
