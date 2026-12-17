@@ -4,14 +4,23 @@ Pakai: mix_vo.py <input-novoice.mp4> <output.mp4>
 Model Piper di /tmp/en_US-lessac-medium.onnx (diunduh workflow)."""
 import subprocess, sys, os
 
-SEGMENTS = [  # (mulai_detik, teks) sesuai caption demo upstream
+SEGMENTS_BY_STYLE = {
+ "machine-cutaway-3d": [  # (mulai_detik, teks) sesuai caption demo upstream
     (0.2, "What lifts a bulldozer's blade?"),
     (3.6, "Two hydraulic cylinders pull it up."),
     (7.0, "Inside each barrel, a piston slides with the rod."),
     (11.0, "Oil pushes the piston in, pulling the rod back."),
     (15.0, "Pressure on the other side pushes the rod out."),
     (19.0, "When both rods pull together, the blade swings up."),
-]
+ ],
+ "lesics-engineering-3d": [
+    (0.2, "How does a brushless motor turn a fan?"),
+    (4.4, "Slide it apart: magnets outside, copper coils inside."),
+    (9.0, "Three phase currents switch in sequence."),
+    (14.6, "Their magnetic field rotates, pulling the rotor around."),
+    (19.6, "The spinning shaft drives the fan."),
+ ],
+}
 MODEL = "/tmp/en_US-lessac-medium.onnx"
 
 def run(cmd, **kw):
@@ -19,6 +28,8 @@ def run(cmd, **kw):
 
 def main():
     inp, out = sys.argv[1], sys.argv[2]
+    style = sys.argv[3] if len(sys.argv) > 3 else "machine-cutaway-3d"
+    SEGMENTS = SEGMENTS_BY_STYLE[style]
     wavs = []
     for i, (start, text) in enumerate(SEGMENTS):
         wav = f"/tmp/vo{i}.wav"
