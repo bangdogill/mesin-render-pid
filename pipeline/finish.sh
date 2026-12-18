@@ -8,6 +8,10 @@
 #   vo.wav kosong -> pakai shared/vo-contoh.wav (demo 3 detik).
 #   WHISPER=1 -> words.json dibuat ulang dari VO (faster-whisper),
 #   teks dari naskah ACC, timing dari Whisper. Butuh pipeline/requirements.txt.
+#   FIT=1 -> fit_duration.py: tempo dibatasi 1,15x + jeda antarbaris,
+#   caption memakai timing hasil fit. TARGET=<detik> wajib bersama FIT.
+#   TTS_TIMING=<file> timing kata dari TTS (utama); tanpa itu fallback
+#   timing whisper/shared yang ada. FIT mati (default) = perilaku lama.
 set -euo pipefail
 VIDEO=$1
 VO=${2:-shared/vo-contoh.wav}
@@ -24,6 +28,15 @@ if [ "${WHISPER:-0}" = "1" ]; then
   "${PYTHON:-python3}" pipeline/whisper_words.py "$VO" -o out/words.json --script "$SCRIPT"
 else
   cp shared/words.json out/words.json
+fi
+if [ "${FIT:-0}" = "1" ]; then
+  : "${TARGET:?FIT=1 butuh TARGET=<detik>}"
+  FIT_SRC=${TTS_TIMING:-out/words.json}
+  "${PYTHON:-python3}" pipeline/fit_duration.py --words "$FIT_SRC" \
+    --lines "${LINES:-}" --target "$TARGET" \
+    -o out/timing.json --words-out out/words.json \
+    --audio "$VO" --audio-out out/vo-fit.wav || [ $? -eq 3 ]
+  VO=out/vo-fit.wav
 fi
 "${PYTHON:-python3}" pipeline/karaoke_ass.py out/words.json \
   --ass out/caption.ass --srt out/caption.srt

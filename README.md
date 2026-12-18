@@ -34,7 +34,7 @@ subtitle digerakkan timeline, Remotion lewat komponen
 `engines/remotion/src/Overlay.tsx`, FFmpeg lewat drawtext header + ASS
 karaoke dari `shared/words.json`.
 
-## Pipeline suara dan caption (5 skill)
+## Pipeline suara dan caption
 
 Finishing nempel di semua mesin lewat `pipeline/finish.sh` sesudah render:
 trek suara VO + SFX/ambience dipasang, loudnorm -14 LUFS, QC terukur
@@ -47,6 +47,7 @@ trek suara VO + SFX/ambience dipasang, loudnorm -14 LUFS, QC terukur
 | local-reframe-caption-916 | `pipeline/karaoke_ass.py` + `REFRAME=1` | karaoke ASS zona aman platform, center-crop 1080x1920 |
 | local-audio-mix-qc | `pipeline/audio_mix_qc.py` | VO di atas SFX (ducking), loudnorm dua tahap -14 LUFS, QC true peak |
 | local-sfx-ambience-design | `pipeline/sfx_ambience.py` | trek ambience + cue SFX dari `shared/sfx-cues.json`, level di bawah VO |
+| fit durasi (teknik terinspirasi fit.py thuann-vn/claude-3d-animated-shorts, MIT; implementasi sendiri) | `pipeline/fit_duration.py` + `FIT=1 TARGET=<detik>` di finish.sh | tempo VO dibatasi 1,15x + jeda antarbaris sebelum render; naskah kepanjangan diperingatkan + saran potong kata; timing kata dari TTS (`TTS_TIMING=`) utama, fallback whisper; caption memakai timing hasil fit |
 
 Mesin FFmpeg menjalankan kelimanya penuh (`WHISPER=1 BURN=1`, VO contoh
 `shared/vo-contoh.wav`, faster-whisper di venv dari
