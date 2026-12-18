@@ -48,6 +48,7 @@ trek suara VO + SFX/ambience dipasang, loudnorm -14 LUFS, QC terukur
 | local-audio-mix-qc | `pipeline/audio_mix_qc.py` | VO di atas SFX (ducking), loudnorm dua tahap -14 LUFS, QC true peak |
 | local-sfx-ambience-design | `pipeline/sfx_ambience.py` | trek ambience + cue SFX dari `shared/sfx-cues.json`, level di bawah VO |
 | fit durasi (teknik terinspirasi fit.py thuann-vn/claude-3d-animated-shorts, MIT; implementasi sendiri) | `pipeline/fit_duration.py` + `FIT=1 TARGET=<detik>` di finish.sh | tempo VO dibatasi 1,15x + jeda antarbaris sebelum render; naskah kepanjangan diperingatkan + saran potong kata; timing kata dari TTS (`TTS_TIMING=`) utama, fallback whisper; caption memakai timing hasil fit |
+| VO Kokoro (Kokoro-82M ONNX, Apache-2.0, gratis CPU; upgrade Bailian 18 Des 2026) | `pipeline/vo_tts.py --engine kokoro\|piper` | VO Inggris narator am_michael, suara per tokoh (chief am_adam -2st lambat, hero am_michael, Ti af_bella +2st cepat), timing kata asli faster-whisper per baris (difflib align) buat caption/mulut; Piper en_US-lessac tetap pilihan rollback. Pasang di VPS: venv ~/vo-kokoro + kokoro-v1.0.onnx/voices-v1.0.bin, jalankan python venv itu |
 
 Mesin FFmpeg menjalankan kelimanya penuh (`WHISPER=1 BURN=1`, VO contoh
 `shared/vo-contoh.wav`, faster-whisper di venv dari
