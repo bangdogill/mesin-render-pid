@@ -12,7 +12,7 @@ const W=1080,H=1920,FPS=30,DUR=Number(process.env.DUR||3),FRAMES=Math.round(FPS*
 const PAGE=process.env.PAGE||`engines/${engine}/index.html`;
 const OUT=process.env.OUT||engine;
 const root = process.cwd();
-const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json'};
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.vrm':'model/gltf-binary','.vrma':'model/gltf-binary','.png':'image/png'};
 const server=http.createServer((req,res)=>{
   const p=path.join(root,decodeURIComponent(req.url.split('?')[0]));
   fs.readFile(p,(e,d)=>{ if(e){res.writeHead(404);res.end();} else {res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream'});res.end(d);} });
@@ -29,7 +29,16 @@ const ffDone=new Promise((res,rej)=>ff.on('close',c=>c===0?res():rej(new Error('
 ffDone.catch(()=>{}); // ditangani di bawah, jangan unhandled rejection
 let browser;
 try {
-  browser=await chromium.launch();
+  // Flag SwiftShader CPU (kiriman Hendra 22 Des 2026, teruji benchmark):
+  // paksa WebGL ANGLE/SwiftShader, anti crash /dev/shm, matikan background.
+  browser=await chromium.launch({args:[
+    '--use-gl=angle','--use-angle=swiftshader-webgl',
+    '--enable-unsafe-swiftshader','--ignore-gpu-blocklist',
+    '--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage',
+    '--disable-background-timer-throttling',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding','--disable-extensions','--mute-audio',
+  ]});
   const page=await browser.newPage({viewport:{width:W,height:H}});
   page.setDefaultTimeout(30000);
   page.on('pageerror',e=>console.error('pageerror:',e.message));
