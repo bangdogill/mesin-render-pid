@@ -1,0 +1,5713 @@
+{
+  "project": "kayquer-panen-sebelum-hujan",
+  "duration_sec": 52,
+  "aspect_ratio": "9:16",
+  "resolution": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "voiceover": false,
+  "audio_note": "Tanpa VO (tes mute). Bila ambience ditambah tahap audio: bed ambience polos -28 sampai -34 LUFS, bukan -14 LUFS karena tidak ada VO.",
+  "allowed_animations": [
+    "parado",
+    "andar",
+    "acenar",
+    "apontar",
+    "empurrar",
+    "comemorar",
+    "torcer"
+  ],
+  "conventions": {
+    "units": "1 unit = 1 meter, skala 1:1",
+    "axes": "+X ke kanan menuju gudang, +Y ke atas, +Z ke arah kamera (selatan); kamera selalu di sisi +Z",
+    "anchor": "anchor = pusat tapak objek di tanah (y=0) kecuali awan_gelap dan hujan yang anchor-nya pusat volume",
+    "facing_xz": "[1,0] menghadap +X, [-1,0] menghadap -X, [0,1] menghadap kamera; coder mengonversi ke yaw sesudah memverifikasi forward native GLB",
+    "continuity": "posisi akhir shot N (actors.to, moving_props.to) wajib sama persis dengan posisi awal shot N+1 (actors.from, moving_props.from); end-pose N = start-pose N+1",
+    "grounding": "semua objek menempel tanah box.min.y = 0, dilarang melayang atau tenggelam; verifikasi sesudah rotasi GLB",
+    "camera_rule": "satu gerakan halus per shot; shot hero petani 35-60% tinggi frame bila irisan subjek memungkinkan, shot establishing lebar petani lebih kecil ditulis jujur di framing_9_16; aturan 180 derajat gerak selalu kiri ke kanan",
+    "rain_front_x": "posisi garis depan hujan pada akhir shot; hujan berada di x lebih kecil dari nilai ini dan tidak pernah melewati bak belakang sebelum gerobak utuh di bawah atap",
+    "asset_path_note": "path aset di VPS Sydney; nama file karakter mengikuti MAPPING.md, coder memverifikasi nama file persis di folder models VPS sebelum load",
+    "cart_geometry": "sumbu panjang gerobak 7,24 m sejajar X, anchor pusat tapak: ujung bak belakang diasumsikan offset x=-3,62 dan ujung tongkat x=+3,62 dari anchor. WAJIB coder ukur bbox per bagian GLB (bak belakang, ujung tongkat, poros roda, z tongkat/shaft) sebelum coding posisi final; bila offset asli beda >0,15 m, geser offset pendorong/pengiring mengikuti ukuran asli dan catat di qa_visual, jangan pertahankan angka manifest membabi buta; tapak penuh lebar 2,02 m hanya berlaku bagian bak, daerah tongkat di timur bak sempit di sekitar z=0 sehingga pengiring z=+/-0,55 berjalan di sisi tongkat bukan di dalam bak, coder wajib ukur batas timur bak dari GLB dan pastikan lintasan S13 woman/old tidak menembus bak",
+    "cart_support": "S01-S04 ujung tongkat menempel tanah (tip_height_m=0). S05 detik 0-1,2 pengiring mengangkat tongkat ke 0,55 m selagi gerobak diam (parado kaki tertanam + lean prosedural kecil, tangan dekat tongkat; dilarang animasi locomotion di tempat). Selama bergerak tip 0,55 ditahan pengiring offset x=+3,10 z=+/-0,55. S12 detik 0-1,2 pengiring MENURUNKAN tongkat 0,55 ke 0 selagi masih di sisi tongkat, baru berputar memandang hujan; S13-S14 gerobak parkir ujung tongkat menempel lantai, tidak ada tongkat melayang tanpa penahan. Pitch gerobak berotasi mengelilingi poros roda (bukan pusat anchor): roda tetap menempel tanah, tinggi bak belakang berubah mengikuti pitch, coder ukur poros dari GLB dan buktikan di still",
+    "locomotion_timescale": "kecepatan dunia tokoh bergerak umumnya 0,36-0,70 m/dtk, puncak dorongan terakhir S11 0,78 m/dtk. WAJIB coder ukur kecepatan langkah native andar dan empurrar, set timeScale = kecepatan dunia sesaat / kecepatan native mengikuti kurva progress shot (bukan rata-rata shot), supaya kaki tidak meluncur. Bukti angka stride+timeScale per shot wajib masuk qa_visual",
+    "animation_segments": "actors.animation adalah animasi dominan; animation_segments adalah kebenaran timing. Tokoh hanya berpindah selama segmen andar/empurrar (move_window_sec); acenar/apontar/comemorar/torcer/parado posisi diam. Crossfade 0,3 dtk di dalam segmen (tidak menambah durasi). Apontar/acenar satu gestur maks sekitar 2,0 dtk lalu ganti gestur/parado, dilarang loop gestur 3-4 dtk. Putar badan hanya saat parado/gestur diam (facing_keyframes), dilarang berputar sambil andar kecuali koreksi arah kecil <20 derajat",
+    "waypoints": "actors.waypoints (bila ada) adalah titik lintasan wajib; lintasan tokoh mengikuti garis from->waypoints->to, dilarang interpolasi lurus menembus tapak gerobak (x bak belakang..ujung tongkat, z=-1,01..+1,01) ditambah margin badan 0,35 m",
+    "rain_system": "satu sistem cuaca memanjang bergerak +X sekitar 0,75 m/dtk sampai S11: lobus gelap depan awan_gelap (16x3,5x7 m) tersambung deck hujan di belakangnya yang membentang dari rain_front_x-10 sampai rain_front_x+4 (tumpang tindih lobus depan), hujan jatuh di bawah deck pada x < rain_front_x, garis depan di dalam deck bukan di langit cerah. rain_front_x = pusat lobus x - 11,1 sampai S11. Angin pohon menekuk +X, garis hujan miring 8 derajat ke +X. S12 garis depan mencapai mulut gudang sekitar detik 1,7 lalu deck meluas jadi langit mendung penuh menutupi seluruh adegan di akhir S12; lobus depan melambat dan berhenti di atas gudang S12-S14 (tidak terus pergi ke timur meninggalkan hujan di langit cerah). S13-S14 hujan deras di semua area luar tapak gudang, dilarang di interior x=+3,5..+18,7 z=-7,7..+5,7. Hujan miring masuk mulut barat bergeser mendatar maks sekitar 1,0 m di ketinggian bak; bak belakang final x=+4,78 tetap kering. Garis hujan foreground selatan kamera dibuat tipis/jarang dan dilarang menutupi grup; kamera tidak kena tetes di lensa",
+    "lighting_zones": "weather.sun_intensity adalah matahari global ladang/jalan/eksterior gudang, turun saat deck menutup; tidak ada klaim eksterior gudang tetap terang matahari sesudah S04. Interior gudang weather.shed_interior_fill 0,85 adalah cahaya difus siang dari sisi selatan terbuka dan mulut barat (bukan lampu, tidak ada sumber lampu terlihat), tetap supaya bawah atap terbaca kering terang kontras luar gelap basah. Key light matahari dari barat-daya atas (bayangan jatuh ke timur-laut), fill tipis, rim; dilarang ambient datar dan dilarang bayangan awan berupa blob gelap bergerak terpisah dari penurunan sun_intensity",
+    "camera_look_moving": "camera.look_at_point_from dan look_at_point_to wajib dipakai coder (look_at_point lama hanya titik tengah acuan). Shot tracking: kamera dan titik look bergeser bersama mengikuti subjek, dilarang look_at diam selagi kamera tracking karena subjek keluar frame",
+    "framing_honest": "framing_9_16 menyebut persen tinggi petani hasil hitung proyeksi (fov vertikal, jarak kamera ke titik look) dan subjek yang sengaja di luar frame. Formasi utuh selebar sekitar 11,5 m tidak mungkin sekaligus petani 35-60% tinggi frame 9:16; shot ensemble lebar adalah establishing dengan hero gerobak+gudang/awan, shot hero petani memakai irisan subjek (bak+pendorong, tongkat+pengiring, Bento). Wajib verifikasi ulang di contact sheet",
+    "facing_keyframes": "actors.facing_keyframes [{at_sec,facing_xz,note}] adalah kebenaran arah hadap; facing_from_xz wajib sama keyframe pertama dan facing_to_xz sama keyframe terakhir. Selama andar/empurrar facing wajib sejajar arah lintasan (dot >0,9); perubahan facing besar terjadi di jendela parado sebelum/sesudah bergerak, terlihat di dalam shot",
+    "formation_progress": "Gerobak, pendorong, pengiring, dan kamera tracking memakai SATU kurva progress ternormalisasi yang sama per shot (ease-in S05, konstan S06-S10, konstan lalu ease-out S11 detik 2,8-3,6) supaya offset tangan-bak dan tangan-tongkat tidak bergeser dan subjek tidak meluncur di frame. Dilarang interpolasi linear tokoh dicampur easing gerobak. Integral kurva wajib sama jarak shot; speed_peak_mps adalah puncak kurva itu",
+    "wet_objects_rule": "Semua objek luar ruangan di x < rain_front_x wajib basah menggelap (hay_bale_tepi, hay_bales, ladang jagung, pohon, jalan), bukan hanya bale tepi; objek di x > garis depan kering. Sesudah S12 semua objek luar tapak gudang basah, lantai dan isi bawah atap kering. Warna basah dikali sekitar 0,55",
+    "no_text": "Tidak ada teks, label, caption, atau logo overlay. Coder wajib cek GLB gudang/traktor/gerobak tidak menampilkan tulisan terbaca yang mengundang tafsir lain; bila ada, arahkan menjauhi kamera dan catat di qa_visual"
+  },
+  "geography": {
+    "road": "jalan tanah lurus sepanjang sumbu X di z=0, lebar sekitar 4 m (z=-2 sampai +2), dari ladang x=-14 sampai mulut gudang x=+3,5 dan lanjut ke jalur tengah gudang",
+    "field": "ladang dan hay bales di x < -4, ladang jagung di latar z sekitar -9",
+    "shed": "machinery_shed pusat x=+11,1 z=-1,0; tapak x=+3,5 sampai +18,7, z=-7,7 sampai +5,7; mulut barat terbuka di bidang x=+3,5 adalah jalur masuk gerobak searah jalan tanah dan searah hadap tongkat (memutar gerobak 7,24 m masuk sisi selatan terbuka z=+5,7 butuh putaran lebar dan waktu, bukan solusi termudah); sisi panjang terbuka menghadap kamera +Z di z=+5,7 adalah sisi pandang penonton; traktor bawaan parkir menyamping menghadap dinding di sudut belakang sekitar x=+16,5 z=-5, tanpa pengemudi, wajib tetap latar kecil/tidak terbaca sebagai subjek di semua shot (proyeksi titiknya masuk frame di beberapa shot lebar, jadi coder wajib buktikan ia tertutup sebagian dinding/pilar/gerobak atau cukup kecil-gelap di latar; dilarang menghapusnya dari GLB)",
+    "cart_path": "gerobak bergerak lurus di z=0 dari pusat x=-6,0 ke x=+8,4; tongkat depan selalu +X, bak selalu -X, gerobak tidak pernah berputar arah; bak belakang final x=+4,78 (1,28 m di dalam mulut gudang) supaya hujan miring 8 derajat dari mulut barat tidak mengenai muatan",
+    "rain_rule": "sistem cuaca memanjang +X sekitar 0,75 m/dtk mengejar gerobak sampai S11 lalu mendung penuh dan berhenti di atas gudang S12-S14; hujan tidak mengenai gerobak/petani sebelum utuh di bawah atap, margin garis hujan ke pendorong >2 m sampai S11; sesudah S12 hujan deras hanya di luar tapak gudang"
+  },
+  "world_registry": {
+    "bento": {
+      "asset": "~/kayquer-kit/low-poly-characters-rigged-animated/models/farmer_bento.glb",
+      "anchor": [
+        -1.6,
+        0,
+        1.6
+      ],
+      "forward": "berubah per shot, lihat actors.facing_xz",
+      "scale_m": 1.77,
+      "note": "petani topi jerami pemimpin; tinggi target 1,77 m; posisi bergerak per shot di actors"
+    },
+    "worker": {
+      "asset": "~/kayquer-kit/low-poly-characters-rigged-animated/models/worker.glb",
+      "anchor": [
+        -9.95,
+        0,
+        0.55
+      ],
+      "forward": "+X saat mendorong, lihat actors.facing_xz",
+      "scale_m": 1.75,
+      "note": "pendorong sisi kamera di belakang bak; tinggi target 1,75 m"
+    },
+    "green_jacket": {
+      "asset": "~/kayquer-kit/low-poly-characters-rigged-animated/models/green_jacket.glb",
+      "anchor": [
+        -9.95,
+        0,
+        -0.55
+      ],
+      "forward": "+X saat mendorong, lihat actors.facing_xz",
+      "scale_m": 1.75,
+      "note": "pendorong sisi jauh di belakang bak; tinggi target 1,75 m"
+    },
+    "woman_green_polo": {
+      "asset": "~/kayquer-kit/low-poly-characters-rigged-animated/models/woman_green_polo.glb",
+      "anchor": [
+        -2.9,
+        0,
+        0.55
+      ],
+      "forward": "+X saat menuntun tongkat, lihat actors.facing_xz",
+      "scale_m": 1.75,
+      "note": "pengiring tongkat sisi kamera offset x=+3,10 z=+0,55 dari pusat gerobak, tangan dekat tongkat; tinggi target 1,75 m"
+    },
+    "old_man_green": {
+      "asset": "~/kayquer-kit/low-poly-characters-rigged-animated/models/old_man_green.glb",
+      "anchor": [
+        -2.9,
+        0,
+        -0.55
+      ],
+      "forward": "+X saat menuntun tongkat, lihat actors.facing_xz",
+      "scale_m": 1.75,
+      "note": "pengiring tongkat sisi jauh offset x=+3,10 z=-0,55 dari pusat gerobak, kepala-bahu wajib tetap terlihat di balik muatan pada shot formasi; tinggi target 1,75 m"
+    },
+    "ox_cart": {
+      "asset": "~/kayquer-kit/agribusiness-agriculture-3d-props/ox_cart.glb",
+      "anchor": [
+        -6.0,
+        0,
+        0
+      ],
+      "forward": "+X (tongkat depan di +X, bak muatan kayu kering di -X)",
+      "scale_m": 1.88,
+      "size_m_world": [
+        7.24,
+        1.88,
+        2.02
+      ],
+      "size_m_native_bbox": [
+        2.02,
+        1.88,
+        7.24
+      ],
+      "note": "muatan batang kayu bakar kering terikat di bak; putar yaw GLB supaya sumbu panjang 7,24 m sejajar X dan tongkat di +X, verifikasi arah native dari preview; anchor pusat tapak; WAJIB ukur offset bak belakang, ujung tongkat, poros roda dan z tongkat/shaft dari bbox per bagian, sesuaikan offset pendorong (x=-3,95, 0,33 m di belakang ujung bak) dan pengiring (x=+3,10 z=+/-0,55) supaya telapak empurrar benar menyentuh bak dan tangan pengiring benar dekat tongkat"
+    },
+    "machinery_shed": {
+      "asset": "~/kayquer-kit/agribusiness-agriculture-3d-props/machinery_shed_workshop.glb",
+      "anchor": [
+        11.1,
+        0,
+        -1.0
+      ],
+      "forward": "mulut barat terbuka menghadap -X, sisi panjang terbuka menghadap +Z kamera",
+      "scale_m": 7.41,
+      "size_m_world": [
+        15.2,
+        7.41,
+        13.4
+      ],
+      "note": "gudang terbuka; tapak x=+3,5..+18,7 z=-7,7..+5,7; garis atap untuk gerobak adalah bidang x=+3,5; pilar sisi +Z tidak boleh menutupi hero, cek di contact sheet dan geser kamera x/z bila pilar menutup; traktor bawaan wajib tetap latar kecil sudut, tidak terbaca sebagai subjek"
+    },
+    "traktor_bawaan_gudang": {
+      "asset": "bagian dari machinery_shed_workshop.glb, bukan aset terpisah",
+      "anchor": [
+        16.5,
+        0,
+        -5.0
+      ],
+      "forward": "menyamping menghadap dinding belakang",
+      "scale_m": 1.0,
+      "note": "sudah terparkir di sudut belakang sejak gudang pertama terlihat, tidak pernah berpindah, tidak menghalangi jalur tengah z=0"
+    },
+    "hay_bales": {
+      "asset": "~/kayquer-kit/agribusiness-agriculture-3d-props/hay_bales.glb",
+      "anchor": [
+        -10.5,
+        0,
+        -4.5
+      ],
+      "forward": "+Z",
+      "scale_m": 1.0,
+      "note": "tumpukan hay bale latar ladang kiri; coder ukur bbox: bila volume tumpukan terbaca lebih besar dari muatan gerobak (seolah separuh panen ditinggal), kecilkan/jauhkan ke latar sampai terbaca sisa kecil, dan catat ukurannya di qa_visual. Basah menggelap saat garis hujan melewati x=-10,5 di S07"
+    },
+    "hay_bale_tepi": {
+      "asset": "~/kayquer-kit/agribusiness-agriculture-3d-props/hay_bales.glb",
+      "anchor": [
+        -7.5,
+        0,
+        3.8
+      ],
+      "forward": "+Z",
+      "scale_m": 1.0,
+      "note": "satu bale tepi jalan foreground selatan x=-7,5 z=+3,8 yang tertinggal; terlihat foreground di S02/S05/S06/S08, kering sampai garis hujan melewatinya tengah S08 lalu menggelap basah sebagai bukti taruhan; satu bale saja, bukan separuh panen"
+    },
+    "ladang_jagung": {
+      "asset": "~/kayquer-kit/agribusiness-agriculture-3d-props/corn_field_plot.glb",
+      "anchor": [
+        -9.0,
+        0,
+        -9.0
+      ],
+      "forward": "+Z",
+      "scale_m": 1.0,
+      "note": "petak jagung latar ladang kiri; skala asli GLB, ukuran belum terukur di MAPPING"
+    },
+    "ladang_jagung_2": {
+      "asset": "~/kayquer-kit/agribusiness-agriculture-3d-props/corn_field_plot.glb",
+      "anchor": [
+        -1.0,
+        0,
+        -9.5
+      ],
+      "forward": "+Z",
+      "scale_m": 1.0,
+      "note": "petak jagung kedua latar tengah jalan; skala asli GLB"
+    },
+    "pohon_barat": {
+      "asset": "~/kayquer-kit/nature-countryside-low-poly-3d-models/broadleaf_tree.glb",
+      "anchor": [
+        -11.0,
+        0,
+        -6.0
+      ],
+      "forward": "+Z",
+      "scale_m": 1.0,
+      "note": "pohon latar ladang; bergoyang menekuk ke +X mengikuti weather.wind_tree_lean_deg, pangkal tetap menempel tanah"
+    },
+    "pohon_tengah": {
+      "asset": "~/kayquer-kit/nature-countryside-low-poly-3d-models/broadleaf_tree.glb",
+      "anchor": [
+        -4.0,
+        0,
+        -7.0
+      ],
+      "forward": "+Z",
+      "scale_m": 1.0,
+      "note": "pohon latar tengah jalan; goyang searah angin +X"
+    },
+    "pohon_dekat_gudang": {
+      "asset": "~/kayquer-kit/nature-countryside-low-poly-3d-models/broadleaf_tree.glb",
+      "anchor": [
+        1.0,
+        0,
+        -6.5
+      ],
+      "forward": "+Z",
+      "scale_m": 1.0,
+      "note": "pohon latar dekat gudang; goyang searah angin +X, tidak menutupi mulut gudang"
+    },
+    "jalan_tanah": {
+      "asset": "prosedural (bidang tanah jalan)",
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "forward": "+X",
+      "scale_m": 1.0,
+      "note": "jalan lurus z=-2..+2 dari x=-14 ke jalur tengah gudang; bagian basah menggelap mengikuti weather.wet_ground"
+    },
+    "awan_gelap": {
+      "asset": "prosedural (gumpalan bola abu gelap)",
+      "anchor": [
+        -16.6,
+        10,
+        -9
+      ],
+      "forward": "+X",
+      "scale_m": 3.5,
+      "size_m_world": [
+        16,
+        3.5,
+        7
+      ],
+      "note": "lobus gelap depan sistem cuaca memanjang, pusat volume z=-9 y=10, bergerak +X 0,75 m/dtk sampai S11 lalu melambat berhenti di atas gudang S12-S14; deck hujan tersambung di belakangnya dari rain_front_x-10 sampai rain_front_x+4, hujan di bawah deck x<rain_front_x"
+    },
+    "hujan": {
+      "asset": "prosedural (garis hujan miring searah angin +X)",
+      "anchor": [
+        -27.7,
+        4,
+        -4
+      ],
+      "forward": "+X",
+      "scale_m": 8.0,
+      "note": "garis hujan miring 8 derajat ke +X di bawah deck hujan (rain_front_x-10..rain_front_x), S12 mendung penuh, S13-S14 hujan semua area luar tapak gudang termasuk foreground selatan tipis, tidak menembus atap/interior"
+    }
+  },
+  "shots": [
+    {
+      "shot_id": "S01",
+      "time_range_sec": [
+        0,
+        3.5
+      ],
+      "narration_beat": "[tanpa VO] Bak gerobak penuh kayu bakar kering dan petani di belakangnya mengisi frame, satu petani bersorak kecil tanda panen selesai dimuat, ujung awan gelap sudah terlihat di sudut kiri atas sejak frame pertama.",
+      "cut_motivation": "Shot pembuka tanpa potongan masuk; frame pertama sudah berisi gerobak penuh dan petani, bukan ladang kosong.",
+      "story_logic": {
+        "state_in": "Gerobak diam di jalan tanah x=-6,0 z=0, ujung tongkat menempel tanah menghadap +X, muatan kayu kering terikat penuh; lima petani mengelilinginya santai, gudang belum diperlihatkan.",
+        "trigger": "Worker comemorar tanda muatan beres, ujung awan gelap sudah di sudut kiri atas sejak frame pertama dan bergerak masuk, pohon mulai bergoyang ke +X.",
+        "state_out": "Posisi semua tokoh dan gerobak tidak berubah; ancaman awan terbaca sejak hook, tujuan aman belum diperlihatkan sampai tunjukan Bento di S04.",
+        "continuity_lock": [
+          "gerobak x=-6,0 z=0 tongkat ke +X ujung tongkat menempel tanah, pendorong di belakang bak x=-9,95, pengiring di sisi tongkat x=-2,9 z=+/-0,55, bento x=-1,6 z=+1,6",
+          "gudang sengaja belum diperlihatkan di hook; tujuan aman baru diperlihatkan lewat tunjukan dan pan S04",
+          "kamera di sisi +Z; arah bahaya selalu kiri (-X), arah aman selalu kanan (+X)"
+        ]
+      },
+      "camera": {
+        "type": "MEDIUM_WIDE",
+        "movement": "SLOW_PUSH_IN",
+        "from_pos": [
+          -13.6,
+          2.0,
+          7.6
+        ],
+        "to_pos": [
+          -13.35,
+          1.95,
+          7.35
+        ],
+        "lens_fov": 52,
+        "look_at_target": "ox_cart",
+        "look_at_point": [
+          -8.4,
+          1.75,
+          -0.6
+        ],
+        "movement_reason": "Push-in pelan satu sumbu ke bak penuh dan pendorong dengan tepi bawah lobus awan gelap sudah masuk sudut kiri atas sejak frame pertama (terverifikasi proyeksi putaran 2)",
+        "look_at_point_from": [
+          -8.4,
+          1.75,
+          -0.6
+        ],
+        "look_at_point_to": [
+          -8.4,
+          1.75,
+          -0.6
+        ]
+      },
+      "staging": {
+        "foreground": "jalan tanah di kiri bawah",
+        "midground": "bak penuh kayu kering, worker comemorar, green_jacket parado di belakang bak",
+        "background": "ladang jagung dan pohon, ujung awan gelap masuk kiri atas; gudang belum diperlihatkan"
+      },
+      "hero_subject": "bak muatan penuh + pendorong di belakang bak",
+      "framing_9_16": "petani sekitar 20% tinggi frame (hitung proyeksi putaran 2), bak penuh dan kedua pendorong hero irisan kiri-tengah, puncak muatan di dalam frame, tepi bawah awan gelap masuk sudut kiri atas sejak frame pertama; pengiring, Bento dan gudang sengaja di luar frame kanan, gudang baru diperlihatkan di S04; kamera sisi +Z, bahaya kiri aman kanan [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "parado",
+          "from": [
+            -1.6,
+            0,
+            1.6
+          ],
+          "to": [
+            -1.6,
+            0,
+            1.6
+          ],
+          "facing_from_xz": [
+            -0.95,
+            0.3
+          ],
+          "facing_to_xz": [
+            -0.95,
+            0.3
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "comemorar",
+          "from": [
+            -9.95,
+            0,
+            0.55
+          ],
+          "to": [
+            -9.95,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "comemorar",
+              "from_sec": 0,
+              "to_sec": 2.2
+            },
+            {
+              "anim": "parado",
+              "from_sec": 2.2,
+              "to_sec": 3.5
+            }
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "parado",
+          "from": [
+            -9.95,
+            0,
+            -0.55
+          ],
+          "to": [
+            -9.95,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "parado",
+          "from": [
+            -2.9,
+            0,
+            0.55
+          ],
+          "to": [
+            -2.9,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            -0.6,
+            0.8
+          ],
+          "facing_to_xz": [
+            -0.6,
+            0.8
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "parado",
+          "from": [
+            -2.9,
+            0,
+            -0.55
+          ],
+          "to": [
+            -2.9,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            -0.8,
+            -0.6
+          ],
+          "facing_to_xz": [
+            -0.8,
+            -0.6
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ]
+        }
+      ],
+      "animation_note": "worker comemorar 0-2,2 dtk lalu parado; ujung tongkat menempel tanah; awan bergerak masuk dari kiri atas sepanjang shot",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            -6.0,
+            0,
+            0
+          ],
+          "to": [
+            -6.0,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            -16.6,
+            10,
+            -9
+          ],
+          "to": [
+            -14.0,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.85,
+        "sky": "langit timur cerah, tepi bawah lobus awan gelap sudah masuk sudut kiri atas sejak frame pertama, deck hujan masih jauh di barat",
+        "rain_front_x": -25.1,
+        "rain_intensity": 0.1,
+        "wind_tree_lean_deg": 2,
+        "wet_ground": "tidak ada, semua kering",
+        "sun_intensity_from": 1.0,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -27.7,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -35.1,
+          -21.1
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0,
+        "tip_height_m_to": 0,
+        "speed_avg_mps": 0,
+        "speed_peak_mps": 0,
+        "easing": "diam, ujung tongkat menempel tanah"
+      }
+    },
+    {
+      "shot_id": "S02",
+      "time_range_sec": [
+        3.5,
+        6.5
+      ],
+      "narration_beat": "[tanpa VO] Awan gelap membesar dari kiri, bayangannya menyapu ladang sampai gerobak, pohon bergoyang, petani berhenti sorak dan berputar menghadap awan.",
+      "cut_motivation": "Potong pada saat ujung awan shot sebelumnya mulai membesar, supaya ancaman langsung jadi subjek shot ini.",
+      "story_logic": {
+        "state_in": "Ladang masih cukup cerah di timur, gerobak diam x=-6,0, petani santai mengelilingi muatan, gudang belum diperlihatkan.",
+        "trigger": "Awan gelap bergerak +X menutupi langit ladang, bayangannya menyentuh gerobak, angin menekuk pohon ke +X, cahaya ladang turun.",
+        "state_out": "Ladang dan gerobak di bawah bayangan deck awan, pohon bergoyang keras, kelima petani waspada menghadap awan di kiri atas; gudang tetap di luar frame kanan; tidak ada yang berpindah tempat.",
+        "continuity_lock": [
+          "semua posisi tokoh sama persis dengan akhir S01, hanya arah hadap berubah menghadap awan",
+          "gerobak tetap x=-6,0 ujung tongkat menempel tanah; gudang tetap di luar frame kanan sampai S04",
+          "awan, angin dan garis hujan jauh di barat bergerak +X satu sistem sekitar 0,75 m/dtk"
+        ]
+      },
+      "camera": {
+        "type": "WIDE",
+        "movement": "TILT_UP",
+        "from_pos": [
+          -12.6,
+          2.9,
+          14.2
+        ],
+        "to_pos": [
+          -12.6,
+          3.3,
+          14.2
+        ],
+        "lens_fov": 58,
+        "look_at_target": "awan_gelap",
+        "look_at_point": [
+          -6.4,
+          2.0,
+          -0.5
+        ],
+        "look_at_point_from": [
+          -6.4,
+          2.0,
+          -0.5
+        ],
+        "look_at_point_to": [
+          -6.4,
+          2.7,
+          -1.0
+        ],
+        "movement_reason": "Tilt up satu sumbu dari gerobak ke lobus awan yang membesar di kiri atas, kelima petani dan ujung tongkat tetap di dalam frame (terverifikasi proyeksi putaran 2)"
+      },
+      "staging": {
+        "foreground": "gerobak dan petani di bawah bayangan awan",
+        "midground": "pohon menekuk ke +X, ladang menggelap",
+        "background": "awan gelap besar di kiri atas, ladang dan pohon latar; gudang belum diperlihatkan"
+      },
+      "hero_subject": "awan gelap di atas gerobak (establishing ancaman)",
+      "framing_9_16": "petani sekitar 12-15% tinggi frame pada establishing lebar ini, hero vertikal awan gelap di atas gerobak; kelima petani, ujung tongkat dan bale tepi di dalam frame awal dan akhir tilt (proyeksi putaran 2); gudang sengaja di luar frame kanan sampai S04 [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "parado",
+          "from": [
+            -1.6,
+            0,
+            1.6
+          ],
+          "to": [
+            -1.6,
+            0,
+            1.6
+          ],
+          "facing_from_xz": [
+            -0.95,
+            0.3
+          ],
+          "facing_to_xz": [
+            -0.85,
+            -0.5
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.0
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "parado",
+          "from": [
+            -9.95,
+            0,
+            0.55
+          ],
+          "to": [
+            -9.95,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            -0.85,
+            -0.5
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.0
+            }
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "parado",
+          "from": [
+            -9.95,
+            0,
+            -0.55
+          ],
+          "to": [
+            -9.95,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            -0.85,
+            -0.5
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.0
+            }
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "parado",
+          "from": [
+            -2.9,
+            0,
+            0.55
+          ],
+          "to": [
+            -2.9,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            -0.6,
+            0.8
+          ],
+          "facing_to_xz": [
+            -0.85,
+            -0.5
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.0
+            }
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "parado",
+          "from": [
+            -2.9,
+            0,
+            -0.55
+          ],
+          "to": [
+            -2.9,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            -0.8,
+            -0.6
+          ],
+          "facing_to_xz": [
+            -0.85,
+            -0.5
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.0
+            }
+          ]
+        }
+      ],
+      "animation_note": "sorak berhenti; semua putar badan di tempat menghadap awan (yaw prosedural, animasi parado); ujung tongkat tetap menempel tanah",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            -6.0,
+            0,
+            0
+          ],
+          "to": [
+            -6.0,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            -14.0,
+            10,
+            -9
+          ],
+          "to": [
+            -11.75,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.62,
+        "sky": "deck awan gelap menutupi ladang, gudang belum diperlihatkan",
+        "rain_front_x": -22.85,
+        "rain_intensity": 0.1,
+        "wind_tree_lean_deg": 8,
+        "wet_ground": "tidak ada, baru bayangan awan",
+        "sun_intensity_from": 0.85,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -25.1,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -32.85,
+          -18.85
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0,
+        "tip_height_m_to": 0,
+        "speed_avg_mps": 0,
+        "speed_peak_mps": 0,
+        "easing": "diam, ujung tongkat menempel tanah"
+      }
+    },
+    {
+      "shot_id": "S03",
+      "time_range_sec": [
+        6.5,
+        9.5
+      ],
+      "narration_beat": "[tanpa VO] Bento menunjuk awan gelap; dua pengiring tongkat yang terlihat berputar menghadap Bento lalu ke arah yang ditunjuknya, pendorong di luar frame kiri tetap di posisinya.",
+      "cut_motivation": "Potong ke medium Bento tepat saat semua kepala sudah menghadap awan, supaya tunjukan pemimpin jadi penegasan bahaya.",
+      "story_logic": {
+        "state_in": "Petani waspada menghadap awan tapi belum sepakat; gerobak diam x=-6,0 penuh kayu kering di bawah bayangan awan.",
+        "trigger": "Bento apontar ke awan gelap di kiri atas; pendorong dan pengiring berputar menghadap Bento lalu mengikuti arah tunjuknya.",
+        "state_out": "Semua memandang bahaya yang sama; masalah terbaca tanpa kata: hujan datang ke muatan kayu kering ini; posisi tidak berubah, gerobak tetap x=-6,0.",
+        "continuity_lock": [
+          "bento tetap x=-1,6 z=+1,6 di kanan gerobak menunjuk ke -X atas",
+          "pendorong tetap x=-9,95 di belakang bak, pengiring tetap x=-2,9 di sisi tongkat",
+          "awan tetap di kiri atas, gudang belum diperlihatkan"
+        ]
+      },
+      "camera": {
+        "type": "MEDIUM",
+        "movement": "SLOW_PUSH_IN",
+        "from_pos": [
+          1.4,
+          1.5,
+          6.2
+        ],
+        "to_pos": [
+          1.4,
+          1.5,
+          5.9
+        ],
+        "lens_fov": 52,
+        "look_at_target": "bento",
+        "look_at_point": [
+          -2.8,
+          2.5,
+          -1.5
+        ],
+        "movement_reason": "Push-in pelan ke Bento dengan lobus awan gelap terbaca di latar atas yang ditunjuknya dan pengiring tongkat di kiri (terverifikasi proyeksi putaran 2)",
+        "look_at_point_from": [
+          -2.8,
+          2.5,
+          -1.5
+        ],
+        "look_at_point_to": [
+          -2.8,
+          2.5,
+          -1.5
+        ]
+      },
+      "staging": {
+        "foreground": "bento apontar mengisi tengah frame",
+        "midground": "tongkat gerobak dan pengiring di kiri bento",
+        "background": "tepi bawah awan gelap di latar atas, ladang jagung dan pohon; bak dan pendorong di luar frame kiri"
+      },
+      "hero_subject": "bento + pengiring tongkat",
+      "framing_9_16": "bento sekitar 27% tinggi frame (hitung proyeksi putaran 2, bukan 45%), pengiring dan ujung tongkat di kiri, tepi bawah awan gelap yang ditunjuk terbaca di latar atas; pendorong dan bak sengaja di luar frame kiri, posisi mereka tidak berubah [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "apontar",
+          "from": [
+            -1.6,
+            0,
+            1.6
+          ],
+          "to": [
+            -1.6,
+            0,
+            1.6
+          ],
+          "facing_from_xz": [
+            -0.92,
+            0.39
+          ],
+          "facing_to_xz": [
+            -0.92,
+            0.39
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 0.6
+            },
+            {
+              "anim": "apontar",
+              "from_sec": 0.6,
+              "to_sec": 2.6
+            },
+            {
+              "anim": "parado",
+              "from_sec": 2.6,
+              "to_sec": 3.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.92,
+                0.39
+              ],
+              "note": "menghadap awan"
+            },
+            {
+              "at_sec": 3.0,
+              "facing_xz": [
+                -0.92,
+                0.39
+              ],
+              "note": "tetap menghadap awan"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "parado",
+          "from": [
+            -9.95,
+            0,
+            0.55
+          ],
+          "to": [
+            -9.95,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            -0.85,
+            -0.5
+          ],
+          "facing_to_xz": [
+            -0.85,
+            -0.5
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menghadap awan"
+            },
+            {
+              "at_sec": 1.2,
+              "facing_xz": [
+                0.9,
+                0.35
+              ],
+              "note": "berputar menghadap Bento"
+            },
+            {
+              "at_sec": 2.4,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "mengikuti tunjukan ke awan"
+            },
+            {
+              "at_sec": 3.0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menahan pandangan ke awan"
+            }
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "parado",
+          "from": [
+            -9.95,
+            0,
+            -0.55
+          ],
+          "to": [
+            -9.95,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            -0.85,
+            -0.5
+          ],
+          "facing_to_xz": [
+            -0.85,
+            -0.5
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menghadap awan"
+            },
+            {
+              "at_sec": 1.2,
+              "facing_xz": [
+                0.9,
+                0.1
+              ],
+              "note": "berputar menghadap Bento"
+            },
+            {
+              "at_sec": 2.4,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "mengikuti tunjukan ke awan"
+            },
+            {
+              "at_sec": 3.0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menahan pandangan ke awan"
+            }
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "parado",
+          "from": [
+            -2.9,
+            0,
+            0.55
+          ],
+          "to": [
+            -2.9,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            -0.85,
+            -0.5
+          ],
+          "facing_to_xz": [
+            -0.85,
+            -0.5
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menghadap awan"
+            },
+            {
+              "at_sec": 1.2,
+              "facing_xz": [
+                0.55,
+                0.45
+              ],
+              "note": "berputar menghadap Bento"
+            },
+            {
+              "at_sec": 2.4,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "mengikuti tunjukan ke awan"
+            },
+            {
+              "at_sec": 3.0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menahan pandangan ke awan"
+            }
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "parado",
+          "from": [
+            -2.9,
+            0,
+            -0.55
+          ],
+          "to": [
+            -2.9,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            -0.85,
+            -0.5
+          ],
+          "facing_to_xz": [
+            -0.85,
+            -0.5
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menghadap awan"
+            },
+            {
+              "at_sec": 1.2,
+              "facing_xz": [
+                0.7,
+                -0.2
+              ],
+              "note": "berputar menghadap Bento"
+            },
+            {
+              "at_sec": 2.4,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "mengikuti tunjukan ke awan"
+            },
+            {
+              "at_sec": 3.0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menahan pandangan ke awan"
+            }
+          ]
+        }
+      ],
+      "animation_note": "bento parado 0-0,6 lalu apontar awan 0,6-2,6 lalu parado; petani lain berputar menghadap bento (sampai 1,2 dtk) lalu mengikuti tunjukan ke awan (sampai 2,4 dtk) sesuai facing_keyframes; pendorong di luar frame melakukan putaran yang sama",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            -6.0,
+            0,
+            0
+          ],
+          "to": [
+            -6.0,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            -11.75,
+            10,
+            -9
+          ],
+          "to": [
+            -9.5,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.52,
+        "sky": "gelap di atas ladang, mulut gudang terbuka di kanan",
+        "rain_front_x": -20.6,
+        "rain_intensity": 0.1,
+        "wind_tree_lean_deg": 9,
+        "wet_ground": "tidak ada",
+        "sun_intensity_from": 0.62,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -22.85,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -30.6,
+          -16.6
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0,
+        "tip_height_m_to": 0,
+        "speed_avg_mps": 0,
+        "speed_peak_mps": 0,
+        "easing": "diam, ujung tongkat menempel tanah"
+      }
+    },
+    {
+      "shot_id": "S04",
+      "time_range_sec": [
+        9.5,
+        13.0
+      ],
+      "narration_beat": "[tanpa VO] Bento berputar badan di tempat lalu menunjuk gudang terbuka di kanan; petani lain berputar mengikuti arah tunjuknya.",
+      "cut_motivation": "Potong pada akhir tunjukan ke awan; putaran badan Bento di shot ini terlihat utuh, bukan lompat potongan.",
+      "story_logic": {
+        "state_in": "Bahaya diketahui semua orang, belum ada rencana; semua menghadap awan di kiri, gerobak diam x=-6,0.",
+        "trigger": "Bento berputar badan terlihat di tempat dari awan ke gudang lalu apontar gudang terbuka; empat petani berputar mengikuti sampai semua menghadap +X.",
+        "state_out": "Rencana terbaca tanpa kata: gerobak ini harus masuk ke bawah atap gudang di kanan; semua badan kini searah sumbu gerak +X; posisi belum berubah.",
+        "continuity_lock": [
+          "putaran badan bento terjadi terlihat di dalam shot, posisi bento tetap x=-1,6 z=+1,6",
+          "mulut gudang x=+3,5 dan jalur tengahnya yang kosong terlihat saat kamera pan kanan",
+          "traktor bawaan terparkir menyamping di sudut belakang gudang, tidak menghalangi jalur tengah"
+        ]
+      },
+      "camera": {
+        "type": "MEDIUM_WIDE",
+        "movement": "PAN_RIGHT",
+        "from_pos": [
+          -2.7,
+          2.2,
+          8.0
+        ],
+        "to_pos": [
+          -2.7,
+          2.2,
+          8.0
+        ],
+        "lens_fov": 52,
+        "look_at_target": "machinery_shed",
+        "look_at_point": [
+          -1.7,
+          1.5,
+          1.4
+        ],
+        "look_at_point_from": [
+          -1.7,
+          1.5,
+          1.4
+        ],
+        "look_at_point_to": [
+          -0.2,
+          2.0,
+          0.6
+        ],
+        "movement_reason": "Pan kanan satu sumbu mengikuti arah tunjukan Bento dari dirinya ke mulut gudang, memindahkan perhatian dari bahaya ke tujuan aman."
+      },
+      "staging": {
+        "foreground": "bento apontar ke kanan",
+        "midground": "jalan tanah lurus kosong menuju gudang",
+        "background": "gudang terbuka, jalur tengah kosong, traktor parkir di sudut belakang"
+      },
+      "hero_subject": "bento lalu mulut gudang terbuka",
+      "framing_9_16": "bento sekitar 35% tinggi frame di awal pan, mulut dan badan gudang terbuka mengisi kanan frame di akhir pan dengan puncak atap terpotong tepi atas, bento keluar tepi kiri; traktor sudut belakang wajib di luar frame atau latar gelap, bukan subjek; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "apontar",
+          "from": [
+            -1.6,
+            0,
+            1.6
+          ],
+          "to": [
+            -1.6,
+            0,
+            1.6
+          ],
+          "facing_from_xz": [
+            -0.92,
+            0.39
+          ],
+          "facing_to_xz": [
+            1,
+            0.15
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 1.0
+            },
+            {
+              "anim": "apontar",
+              "from_sec": 1.0,
+              "to_sec": 3.0
+            },
+            {
+              "anim": "parado",
+              "from_sec": 3.0,
+              "to_sec": 3.5
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.92,
+                0.39
+              ],
+              "note": "menghadap awan"
+            },
+            {
+              "at_sec": 1.0,
+              "facing_xz": [
+                1,
+                0.15
+              ],
+              "note": "selesai berputar menghadap gudang"
+            },
+            {
+              "at_sec": 3.5,
+              "facing_xz": [
+                1,
+                0.15
+              ],
+              "note": "menahan tunjukan gudang"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "parado",
+          "from": [
+            -9.95,
+            0,
+            0.55
+          ],
+          "to": [
+            -9.95,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            -0.85,
+            -0.5
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menghadap awan"
+            },
+            {
+              "at_sec": 2.2,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "berputar mengikuti tunjukan ke gudang"
+            },
+            {
+              "at_sec": 3.5,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "menghadap +X"
+            }
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "parado",
+          "from": [
+            -9.95,
+            0,
+            -0.55
+          ],
+          "to": [
+            -9.95,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            -0.85,
+            -0.5
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menghadap awan"
+            },
+            {
+              "at_sec": 2.2,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "berputar mengikuti tunjukan ke gudang"
+            },
+            {
+              "at_sec": 3.5,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "menghadap +X"
+            }
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "parado",
+          "from": [
+            -2.9,
+            0,
+            0.55
+          ],
+          "to": [
+            -2.9,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            -0.85,
+            -0.5
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menghadap awan"
+            },
+            {
+              "at_sec": 2.2,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "berputar mengikuti tunjukan ke gudang"
+            },
+            {
+              "at_sec": 3.5,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "menghadap +X"
+            }
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "parado",
+          "from": [
+            -2.9,
+            0,
+            -0.55
+          ],
+          "to": [
+            -2.9,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            -0.85,
+            -0.5
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.85,
+                -0.5
+              ],
+              "note": "menghadap awan"
+            },
+            {
+              "at_sec": 2.2,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "berputar mengikuti tunjukan ke gudang"
+            },
+            {
+              "at_sec": 3.5,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "menghadap +X"
+            }
+          ]
+        }
+      ],
+      "animation_note": "bento parado berputar badan terlihat 0-1,0 dtk dari awan ke gudang, lalu apontar gudang 1,0-3,0, parado 3,0-3,5; yang lain berputar menghadap +X sampai 2,2 dtk; ujung tongkat masih menempel tanah",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            -6.0,
+            0,
+            0
+          ],
+          "to": [
+            -6.0,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            -9.5,
+            10,
+            -9
+          ],
+          "to": [
+            -6.88,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.48,
+        "sky": "deck gelap di kiri dan di atas ladang, mulut gudang terbuka terbaca di kanan",
+        "rain_front_x": -17.98,
+        "rain_intensity": 0.1,
+        "wind_tree_lean_deg": 10,
+        "wet_ground": "tidak ada",
+        "sun_intensity_from": 0.52,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -20.6,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -27.98,
+          -13.98
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0,
+        "tip_height_m_to": 0,
+        "speed_avg_mps": 0,
+        "speed_peak_mps": 0,
+        "easing": "diam, ujung tongkat menempel tanah"
+      }
+    },
+    {
+      "shot_id": "S05",
+      "time_range_sec": [
+        13.0,
+        17.0
+      ],
+      "narration_beat": "[tanpa VO] Pengiring mengangkat tongkat depan dari tanah, dua petani mulai mendorong bak, Bento berjalan mendahului lalu berhenti melambai memanggil mereka ikut.",
+      "cut_motivation": "Potong saat semua sudah menghadap gudang; shot ini langsung menunjukkan formasi dorong terbentuk.",
+      "story_logic": {
+        "state_in": "Gerobak diam x=-6,0 ujung tongkat di tanah, petani mengelilingi menghadap +X sesudah tunjukan Bento ke gudang.",
+        "trigger": "Pengiring mengangkat tongkat ke 0,55 m selagi gerobak diam, pendorong menempel bak, lalu gerobak bergerak ease-in; Bento andar mendahului lalu berhenti acenar.",
+        "state_out": "Formasi dorong lengkap, gerobak di x=-5,0 bergerak puncak 0,54 m/dtk, tongkat terangkat ditahan pengiring, Bento diam melambai di x=-0,4.",
+        "continuity_lock": [
+          "tangan pendorong menyentuh bak belakang offset x=-3,95 dari pusat gerobak, pengiring offset x=+3,10 z=+/-0,55 menahan tongkat terangkat 0,55 m",
+          "kecepatan gerobak 0,45-0,70 m/dtk, timeScale andar/empurrar disesuaikan stride native supaya kaki tidak meluncur",
+          "garis hujan selalu lebih dari 2 m di belakang pendorong, hujan di posisi gerobak nol, arah gerak kiri ke kanan tidak berubah"
+        ]
+      },
+      "camera": {
+        "type": "WIDE",
+        "movement": "TRACK_RIGHT",
+        "from_pos": [
+          -16.8,
+          2.4,
+          9.4
+        ],
+        "to_pos": [
+          -15.8,
+          2.4,
+          9.4
+        ],
+        "lens_fov": 54,
+        "look_at_target": "ox_cart",
+        "look_at_point": [
+          -6.2,
+          1.35,
+          0.3
+        ],
+        "movement_reason": "Track kanan pelan mengikuti awal bergesernya gerobak, menjaga seluruh formasi dorong tetap dalam frame 9:16.",
+        "look_at_point_from": [
+          -6.2,
+          1.35,
+          0.3
+        ],
+        "look_at_point_to": [
+          -5.2,
+          1.35,
+          0.3
+        ]
+      },
+      "staging": {
+        "foreground": "pendorong empurrar di belakang bak kiri",
+        "midground": "gerobak penuh dan pengiring tongkat",
+        "background": "bento melambai di kanan, mulut gudang terbuka jauh di kanan, awan gelap kiri atas, bale tepi foreground kanan bawah"
+      },
+      "hero_subject": "formasi dorong utuh (establishing formasi)",
+      "framing_9_16": "petani sekitar 14-18% tinggi frame pada establishing formasi utuh selebar sekitar 11,5 m, hero adalah formasi lengkap dari pendorong sampai Bento; shot berikutnya memakai irisan hero lebih dekat; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "andar",
+          "from": [
+            -1.6,
+            0,
+            1.6
+          ],
+          "to": [
+            -0.4,
+            0,
+            1.5
+          ],
+          "facing_from_xz": [
+            1,
+            0.15
+          ],
+          "facing_to_xz": [
+            -0.95,
+            0.3
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 2.6
+            },
+            {
+              "anim": "parado",
+              "from_sec": 2.6,
+              "to_sec": 3.0
+            },
+            {
+              "anim": "acenar",
+              "from_sec": 3.0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            2.6
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                1,
+                0.15
+              ],
+              "note": "andar memimpin ke +X"
+            },
+            {
+              "at_sec": 2.6,
+              "facing_xz": [
+                1,
+                0.15
+              ],
+              "note": "berhenti menghadap +X"
+            },
+            {
+              "at_sec": 3.0,
+              "facing_xz": [
+                -0.95,
+                0.3
+              ],
+              "note": "berputar di tempat menghadap formasi"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.95,
+                0.3
+              ],
+              "note": "acenar diam memanggil"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "empurrar",
+          "from": [
+            -9.95,
+            0,
+            0.55
+          ],
+          "to": [
+            -8.95,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 1.2
+            },
+            {
+              "anim": "empurrar",
+              "from_sec": 1.2,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            1.2,
+            4.0
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "menahan bak"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "empurrar +X"
+            }
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "empurrar",
+          "from": [
+            -9.95,
+            0,
+            -0.55
+          ],
+          "to": [
+            -8.95,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 1.2
+            },
+            {
+              "anim": "empurrar",
+              "from_sec": 1.2,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            1.2,
+            4.0
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "menahan bak"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "empurrar +X"
+            }
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "andar",
+          "from": [
+            -2.9,
+            0,
+            0.55
+          ],
+          "to": [
+            -1.9,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 1.2
+            },
+            {
+              "anim": "andar",
+              "from_sec": 1.2,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            1.2,
+            4.0
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "mengangkat tongkat"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "andar menuntun +X"
+            }
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "andar",
+          "from": [
+            -2.9,
+            0,
+            -0.55
+          ],
+          "to": [
+            -1.9,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 1.2
+            },
+            {
+              "anim": "andar",
+              "from_sec": 1.2,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            1.2,
+            4.0
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "mengangkat tongkat"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "andar menuntun +X"
+            }
+          ]
+        }
+      ],
+      "animation_note": "detik 0-1,2 pengiring parado kaki tertanam mengangkat tongkat 0 ke 0,55 m (lean prosedural, tangan dekat tongkat), pendorong parado menahan bak; detik 1,2-4 gerobak dan formasi bergerak satu kurva ease-in yang sama; bento andar 0-2,6 menghadap +X, parado berputar 2,6-3,0, acenar diam 3,0-4,0",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            -6.0,
+            0,
+            0
+          ],
+          "to": [
+            -5.0,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            -6.88,
+            10,
+            -9
+          ],
+          "to": [
+            -3.88,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.45,
+        "sky": "awan gelap di atas ladang dan jalan awal",
+        "rain_front_x": -14.98,
+        "rain_intensity": 0.1,
+        "wind_tree_lean_deg": 11,
+        "wet_ground": "tidak ada",
+        "sun_intensity_from": 0.48,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -17.98,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -24.98,
+          -10.98
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0,
+        "tip_height_m_to": 0.55,
+        "speed_avg_mps": 0.25,
+        "speed_peak_mps": 0.54,
+        "easing": "ease-in sesudah angkat tongkat, gerobak bergerak detik 1,2-4,0",
+        "move_window_sec": [
+          1.2,
+          4.0
+        ]
+      }
+    },
+    {
+      "shot_id": "S06",
+      "time_range_sec": [
+        17.0,
+        21.0
+      ],
+      "narration_beat": "[tanpa VO] Gerobak berguling pelan tapi pasti ke kanan di jalan tanah; pendorong condong mendorong, pengiring menjaga tongkat, Bento memimpin di depan.",
+      "cut_motivation": "Potong pada lambai Bento; shot ini membuktikan gerobak benar-benar sudah berjalan meninggalkan titik muat.",
+      "story_logic": {
+        "state_in": "Formasi dorong lengkap, gerobak di x=-5,0 bergerak, bento di x=-0,4 baru selesai melambai menghadap balik ke formasi.",
+        "trigger": "Bento berputar kembali menghadap +X dan andar memimpin; pendorong empurrar terus, pengiring andar menjaga tongkat tetap sejajar tanah.",
+        "state_out": "Gerobak di jalan tanah di x=-2,92, hay bales tertinggal di kiri belakang; pendorong x=-6,87, pengiring x=+0,18, bento x=+1,6 paling kanan.",
+        "continuity_lock": [
+          "tangan pendorong menyentuh bak belakang offset x=-3,95 dari pusat gerobak, pengiring offset x=+3,10 z=+/-0,55 menahan tongkat terangkat 0,55 m",
+          "kecepatan gerobak 0,45-0,70 m/dtk, timeScale andar/empurrar disesuaikan stride native supaya kaki tidak meluncur",
+          "garis hujan selalu lebih dari 2 m di belakang pendorong, hujan di posisi gerobak nol, arah gerak kiri ke kanan tidak berubah"
+        ]
+      },
+      "camera": {
+        "type": "MEDIUM_WIDE",
+        "movement": "TRACK_RIGHT",
+        "from_pos": [
+          -13.9,
+          2.1,
+          6.2
+        ],
+        "to_pos": [
+          -11.82,
+          2.1,
+          6.2
+        ],
+        "lens_fov": 52,
+        "look_at_target": "ox_cart",
+        "look_at_point": [
+          -8.2,
+          1.45,
+          0
+        ],
+        "movement_reason": "Track kanan sejajar kecepatan gerobak menjaga bak dan pendorong tetap hero sementara latar ladang bergeser ke kiri membuktikan gerak.",
+        "look_at_point_from": [
+          -8.2,
+          1.45,
+          0
+        ],
+        "look_at_point_to": [
+          -6.12,
+          1.45,
+          0
+        ]
+      },
+      "staging": {
+        "foreground": "bak muatan dan pendorong empurrar",
+        "midground": "tongkat dan pengiring andar",
+        "background": "hay bales tertinggal kiri, pohon bergoyang, mulut gudang makin dekat di kanan"
+      },
+      "hero_subject": "bak muatan + dua pendorong",
+      "framing_9_16": "petani sekitar 20-25% tinggi frame, bak penuh dan pendorong hero; tongkat, pengiring dan Bento sengaja keluar tepi kanan, kontinuitas posisi mereka dijaga di manifest; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "andar",
+          "from": [
+            -0.4,
+            0,
+            1.5
+          ],
+          "to": [
+            1.6,
+            0,
+            1.5
+          ],
+          "facing_from_xz": [
+            -0.95,
+            0.3
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 0.5
+            },
+            {
+              "anim": "andar",
+              "from_sec": 0.5,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0.5,
+            4.0
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.95,
+                0.3
+              ],
+              "note": "menghadap formasi"
+            },
+            {
+              "at_sec": 0.5,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "berputar di tempat menghadap +X"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "andar memimpin +X"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "empurrar",
+          "from": [
+            -8.95,
+            0,
+            0.55
+          ],
+          "to": [
+            -6.87,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "empurrar",
+          "from": [
+            -8.95,
+            0,
+            -0.55
+          ],
+          "to": [
+            -6.87,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "andar",
+          "from": [
+            -1.9,
+            0,
+            0.55
+          ],
+          "to": [
+            0.18,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "andar",
+          "from": [
+            -1.9,
+            0,
+            -0.55
+          ],
+          "to": [
+            0.18,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        }
+      ],
+      "animation_note": "bento parado berputar 0-0,5 dtk lalu andar memimpin 0,5-4,0 (0,57 m/dtk); pendorong empurrar tangan menyentuh bak, formasi dan gerobak satu kurva konstan 0,52 m/dtk; roda berputar searah jalan; tongkat terangkat 0,55 m ditahan pengiring di luar frame kanan; bale tepi masuk foreground kanan bawah di akhir shot",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            -5.0,
+            0,
+            0
+          ],
+          "to": [
+            -2.92,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            -3.88,
+            10,
+            -9
+          ],
+          "to": [
+            -0.88,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.42,
+        "sky": "gelap di belakang, mulut gudang terbuka di depan kanan",
+        "rain_front_x": -11.98,
+        "rain_intensity": 0.2,
+        "wind_tree_lean_deg": 12,
+        "wet_ground": "tidak ada",
+        "sun_intensity_from": 0.45,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -14.98,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -21.98,
+          -7.98
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0.55,
+        "tip_height_m_to": 0.55,
+        "speed_avg_mps": 0.52,
+        "speed_peak_mps": 0.52,
+        "easing": "konstan",
+        "move_window_sec": [
+          0,
+          4.0
+        ]
+      }
+    },
+    {
+      "shot_id": "S07",
+      "time_range_sec": [
+        21.0,
+        24.5
+      ],
+      "narration_beat": "[tanpa VO] Tongkat depan ditahan dua pengiring yang berjalan mengiringi, Bento memimpin di depan mendekati mulut gudang, pohon menekuk lebih keras dan awan menutupi langit.",
+      "cut_motivation": "Potong saat hay bales keluar frame kiri; cuaca yang memburuk jadi informasi baru shot ini.",
+      "story_logic": {
+        "state_in": "Gerobak di jalan tanah x=-2,92 bergerak +X dengan formasi utuh, bento memimpin di x=+1,6.",
+        "trigger": "Angin menguat menekuk pohon ke +X, awan menutupi hampir seluruh langit di atas jalan, cahaya turun lagi, formasi tidak berhenti.",
+        "state_out": "Gerobak di tengah jalan x=-0,995, cuaca di belakang dan di atas memburuk, mulut gudang makin dekat; bento di x=+3,5 z=+2,0 di sudut barat-daya mulut gudang.",
+        "continuity_lock": [
+          "tangan pendorong menyentuh bak belakang offset x=-3,95 dari pusat gerobak, pengiring offset x=+3,10 z=+/-0,55 menahan tongkat terangkat 0,55 m",
+          "kecepatan gerobak 0,45-0,70 m/dtk, timeScale andar/empurrar disesuaikan stride native supaya kaki tidak meluncur",
+          "garis hujan selalu lebih dari 2 m di belakang pendorong, hujan di posisi gerobak nol, arah gerak kiri ke kanan tidak berubah"
+        ]
+      },
+      "camera": {
+        "type": "MEDIUM",
+        "movement": "TRACK_RIGHT",
+        "from_pos": [
+          -0.4,
+          1.65,
+          5.4
+        ],
+        "to_pos": [
+          1.53,
+          1.65,
+          5.4
+        ],
+        "lens_fov": 50,
+        "look_at_target": "woman_green_polo",
+        "look_at_point": [
+          0.3,
+          1.1,
+          0
+        ],
+        "movement_reason": "Track kanan mengikuti gerobak di tengah jalan sambil membiarkan pohon menekuk dan awan gelap terbaca sebagai tekanan waktu.",
+        "look_at_point_from": [
+          0.3,
+          1.1,
+          0
+        ],
+        "look_at_point_to": [
+          2.23,
+          1.1,
+          0
+        ]
+      },
+      "staging": {
+        "foreground": "formasi dorong di jalan tanah",
+        "midground": "pohon menekuk ke +X",
+        "background": "awan gelap menutupi langit kiri-tengah, mulut gudang terbuka di kanan"
+      },
+      "hero_subject": "tongkat depan + pengiring + bento",
+      "framing_9_16": "petani sekitar 35% tinggi frame, tongkat dan pengiring hero membuktikan tongkat ditahan manusia; bak dan pendorong sengaja di luar frame kiri; tepi bawah mulut gudang baru masuk tepi atas-kanan di akhir shot, atap gudang di luar frame; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "andar",
+          "from": [
+            1.6,
+            0,
+            1.5
+          ],
+          "to": [
+            3.5,
+            0,
+            2.0
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.5
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "empurrar",
+          "from": [
+            -6.87,
+            0,
+            0.55
+          ],
+          "to": [
+            -4.945,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.5
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "empurrar",
+          "from": [
+            -6.87,
+            0,
+            -0.55
+          ],
+          "to": [
+            -4.945,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.5
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "andar",
+          "from": [
+            0.18,
+            0,
+            0.55
+          ],
+          "to": [
+            2.105,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.5
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "andar",
+          "from": [
+            0.18,
+            0,
+            -0.55
+          ],
+          "to": [
+            2.105,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.5
+          ]
+        }
+      ],
+      "animation_note": "pengiring andar di sisi tongkat z=+/-0,55 kecepatan 0,55 m/dtk timeScale disesuaikan, tongkat sejajar lengan dan terangkat 0,55 m; bento andar memimpin; pohon menekuk ke +X",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            -2.92,
+            0,
+            0
+          ],
+          "to": [
+            -0.995,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            -0.88,
+            10,
+            -9
+          ],
+          "to": [
+            1.74,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.38,
+        "sky": "deck gelap menutupi langit ladang dan jalan, mendekati gudang",
+        "rain_front_x": -9.36,
+        "rain_intensity": 0.3,
+        "wind_tree_lean_deg": 14,
+        "wet_ground": "basah hanya jauh di barat x < -9,36 di luar frame utama, jalan gerobak kering",
+        "sun_intensity_from": 0.42,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -11.98,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -19.36,
+          -5.36
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0.55,
+        "tip_height_m_to": 0.55,
+        "speed_avg_mps": 0.55,
+        "speed_peak_mps": 0.55,
+        "easing": "konstan",
+        "move_window_sec": [
+          0,
+          3.5
+        ]
+      }
+    },
+    {
+      "shot_id": "S08",
+      "time_range_sec": [
+        24.5,
+        28.5
+      ],
+      "narration_beat": "[tanpa VO] Garis hujan yang mengejar dari barat mencapai ladang kiri dan hay bale tepi menggelap basah, gerobak masih kering, Bento masuk sisi mulut gudang dan berhenti melambai memandu.",
+      "cut_motivation": "Potong tepat sebelum tetes pertama terlihat di kiri; hujan yang terbukti turun menaikkan taruhan shot ini.",
+      "story_logic": {
+        "state_in": "Gerobak di x=-0,995 bergerak 0,55 m/dtk, garis hujan di x=-9,36 jauh di barat, bale tepi masih kering, Bento memimpin di x=+3,5 z=+2,0.",
+        "trigger": "Garis hujan bergerak +X melewati hay_bale_tepi x=-7,5 sehingga bale menggelap basah, gerobak tetap kering; Bento andar ke sisi jalur dalam gudang x=+5,8 z=+2,6 lalu berhenti acenar memandu sebelum ujung tongkat masuk.",
+        "state_out": "Gerobak di x=+1,325, ujung tongkat x=+4,945 baru melewati mulut gudang dengan pemandu sudah di tempat, bale tepi basah terbukti, garis hujan x=-6,36 masih 3,7 m di belakang pendorong.",
+        "continuity_lock": [
+          "tangan pendorong menyentuh bak belakang offset x=-3,95 dari pusat gerobak, pengiring offset x=+3,10 z=+/-0,55 menahan tongkat terangkat 0,55 m",
+          "kecepatan gerobak 0,45-0,70 m/dtk, timeScale andar/empurrar disesuaikan stride native supaya kaki tidak meluncur",
+          "garis hujan selalu lebih dari 2 m di belakang pendorong, hujan di posisi gerobak nol, arah gerak kiri ke kanan tidak berubah"
+        ]
+      },
+      "camera": {
+        "type": "WIDE",
+        "movement": "TRACK_RIGHT",
+        "from_pos": [
+          -10.5,
+          2.7,
+          11.5
+        ],
+        "to_pos": [
+          -8.2,
+          2.7,
+          11.5
+        ],
+        "lens_fov": 58,
+        "look_at_target": "ox_cart",
+        "look_at_point": [
+          -4.6,
+          1.65,
+          0.5
+        ],
+        "movement_reason": "Track kanan lebih lebar menjaga tiga zona sekaligus dalam frame: hujan basah di kiri, gerobak kering di tengah, mulut gudang terbuka di kanan.",
+        "look_at_point_from": [
+          -4.6,
+          1.65,
+          0.5
+        ],
+        "look_at_point_to": [
+          -2.3,
+          1.65,
+          0.5
+        ]
+      },
+      "staging": {
+        "foreground": "gerobak kering dan formasi dorong",
+        "midground": "jalan tanah kering di depan, basah menggelap di belakang kiri",
+        "background": "garis hujan di ladang kiri, hay bale basah, mulut gudang terbuka kanan"
+      },
+      "hero_subject": "tiga zona: bale basah kiri, gerobak kering tengah, gudang kanan (establishing)",
+      "framing_9_16": "petani sekitar 11-15% tinggi frame pada establishing tiga zona, hero adalah kontras bale basah kiri vs gerobak kering vs gudang kanan; hay_bale_tepi wajib di dalam frame kiri; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "andar",
+          "from": [
+            3.5,
+            0,
+            2.0
+          ],
+          "to": [
+            5.8,
+            0,
+            2.6
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            -0.95,
+            0.3
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 3.4
+            },
+            {
+              "anim": "acenar",
+              "from_sec": 3.4,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.4
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "andar ke sisi mulut gudang"
+            },
+            {
+              "at_sec": 3.4,
+              "facing_xz": [
+                0.97,
+                0.25
+              ],
+              "note": "tiba di sisi jalur menghadap arah jalan"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.95,
+                0.3
+              ],
+              "note": "berputar di tempat sambil acenar memandu gerobak yang datang"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "empurrar",
+          "from": [
+            -4.945,
+            0,
+            0.55
+          ],
+          "to": [
+            -2.625,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "empurrar",
+          "from": [
+            -4.945,
+            0,
+            -0.55
+          ],
+          "to": [
+            -2.625,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "andar",
+          "from": [
+            2.105,
+            0,
+            0.55
+          ],
+          "to": [
+            4.425,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "andar",
+          "from": [
+            2.105,
+            0,
+            -0.55
+          ],
+          "to": [
+            4.425,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        }
+      ],
+      "animation_note": "bento andar 0-3,4 dtk (0,70 m/dtk) ke sisi mulut gudang lalu acenar diam 3,4-4,0 sambil berputar menghadap gerobak; formasi dorong 0,58 m/dtk satu kurva; garis hujan melewati bale tepi di tengah shot dan bale menggelap basah",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            -0.995,
+            0,
+            0
+          ],
+          "to": [
+            1.325,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            1.74,
+            10,
+            -9
+          ],
+          "to": [
+            4.74,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.35,
+        "sky": "awan gelap penuh, hujan mulai di kiri",
+        "rain_front_x": -6.36,
+        "rain_intensity": 0.45,
+        "wind_tree_lean_deg": 15,
+        "wet_ground": "tanah dan hay_bale_tepi menggelap basah untuk x < garis hujan yang bergerak -9,36 ke -6,36; bale tepi x=-7,5 basah di tengah shot, jalan di depan gerobak kering",
+        "sun_intensity_from": 0.38,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -9.36,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -16.36,
+          -2.36
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0.55,
+        "tip_height_m_to": 0.55,
+        "speed_avg_mps": 0.58,
+        "speed_peak_mps": 0.58,
+        "easing": "konstan",
+        "move_window_sec": [
+          0,
+          4.0
+        ]
+      }
+    },
+    {
+      "shot_id": "S09",
+      "time_range_sec": [
+        28.5,
+        32.0
+      ],
+      "narration_beat": "[tanpa VO] Bento diam di sisi jalur dalam gudang melambai dan menunjuk jalur tengah, gerobak masuk separuh: tongkat dan pengiring sudah di bawah atap, bak belakang masih di luar.",
+      "cut_motivation": "Potong saat Bento mencapai mulut gudang; titik tersempit perjalanan jadi fokus shot ini.",
+      "story_logic": {
+        "state_in": "Bento diam memandu di x=+5,8 z=+2,6, gerobak x=+1,325 ujung tongkat baru masuk mulut gudang, bak belakang masih jauh di luar.",
+        "trigger": "Formasi mendorong 0,60 m/dtk, Bento acenar lalu apontar jalur tengah tanpa berpindah posisi.",
+        "state_out": "Gerobak separuh masuk di x=+3,425: tongkat dan pengiring di bawah atap, bak belakang x=-0,195 masih di luar, garis hujan x=-3,74 masih 3,2 m di belakang pendorong.",
+        "continuity_lock": [
+          "tangan pendorong menyentuh bak belakang offset x=-3,95 dari pusat gerobak, pengiring offset x=+3,10 z=+/-0,55 menahan tongkat terangkat 0,55 m",
+          "kecepatan gerobak 0,45-0,70 m/dtk, timeScale andar/empurrar disesuaikan stride native supaya kaki tidak meluncur",
+          "garis hujan selalu lebih dari 2 m di belakang pendorong, hujan di posisi gerobak nol, arah gerak kiri ke kanan tidak berubah"
+        ]
+      },
+      "camera": {
+        "type": "WIDE",
+        "movement": "TRACK_RIGHT",
+        "from_pos": [
+          -6.5,
+          2.6,
+          10.5
+        ],
+        "to_pos": [
+          -4.4,
+          2.6,
+          10.5
+        ],
+        "lens_fov": 55,
+        "look_at_target": "ox_cart",
+        "look_at_point": [
+          0.6,
+          1.55,
+          0.5
+        ],
+        "movement_reason": "Track kanan mengikuti gerobak separuh masuk dengan Bento pemandu, pendorong, pengiring dan mulut gudang tetap di dalam frame (terverifikasi proyeksi putaran 2)",
+        "look_at_point_from": [
+          0.6,
+          1.55,
+          0.5
+        ],
+        "look_at_point_to": [
+          2.7,
+          1.55,
+          0.5
+        ]
+      },
+      "staging": {
+        "foreground": "bento memandu di mulut gudang",
+        "midground": "ujung tongkat dan pengiring mendekat dari kiri",
+        "background": "interior gudang jalur tengah kosong, traktor di sudut belakang, hujan jauh di kiri"
+      },
+      "hero_subject": "gerobak separuh masuk + mulut gudang",
+      "framing_9_16": "petani sekitar 14-18% tinggi frame, hero gerobak separuh masuk dan bidang mulut gudang; sisa bak di luar garis atap wajib terbaca; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "acenar",
+          "from": [
+            5.8,
+            0,
+            2.6
+          ],
+          "to": [
+            5.8,
+            0,
+            2.6
+          ],
+          "facing_from_xz": [
+            -0.95,
+            0.3
+          ],
+          "facing_to_xz": [
+            -1,
+            0.15
+          ],
+          "animation_segments": [
+            {
+              "anim": "acenar",
+              "from_sec": 0,
+              "to_sec": 1.8
+            },
+            {
+              "anim": "apontar",
+              "from_sec": 1.8,
+              "to_sec": 3.5
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.95,
+                0.3
+              ],
+              "note": "menghadap gerobak datang"
+            },
+            {
+              "at_sec": 3.5,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "menghadap gerobak dan jalur tengah"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "empurrar",
+          "from": [
+            -2.625,
+            0,
+            0.55
+          ],
+          "to": [
+            -0.525,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.5
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "empurrar",
+          "from": [
+            -2.625,
+            0,
+            -0.55
+          ],
+          "to": [
+            -0.525,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.5
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "andar",
+          "from": [
+            4.425,
+            0,
+            0.55
+          ],
+          "to": [
+            6.525,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.5
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "andar",
+          "from": [
+            4.425,
+            0,
+            -0.55
+          ],
+          "to": [
+            6.525,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.5
+          ]
+        }
+      ],
+      "animation_note": "bento diam acenar lalu apontar jalur tengah, tidak berpindah posisi; formasi dorong kecepatan 0,60 m/dtk; garis hujan masih lebih dari 3 m di belakang pendorong",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            1.325,
+            0,
+            0
+          ],
+          "to": [
+            3.425,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            4.74,
+            10,
+            -9
+          ],
+          "to": [
+            7.36,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.35,
+        "sky": "gelap dan hujan di kiri, interior gudang difus terang",
+        "rain_front_x": -3.74,
+        "rain_intensity": 0.55,
+        "wind_tree_lean_deg": 15,
+        "wet_ground": "basah menggelap untuk x < garis hujan yang bergerak -6,36 ke -3,74, jalan di depan gerobak kering",
+        "sun_intensity_from": 0.35,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -6.36,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -13.74,
+          0.26
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0.55,
+        "tip_height_m_to": 0.55,
+        "speed_avg_mps": 0.6,
+        "speed_peak_mps": 0.6,
+        "easing": "konstan",
+        "move_window_sec": [
+          0,
+          3.5
+        ]
+      }
+    },
+    {
+      "shot_id": "S10",
+      "time_range_sec": [
+        32.0,
+        36.0
+      ],
+      "narration_beat": "[tanpa VO] Bak belakang mendekati garis atap dari luar, pendorong masih mendorong dari luar yang kering, Bento tetap diam memandu di sisi jalur.",
+      "cut_motivation": "Potong saat ujung tongkat menyentuh garis atap; sisa jarak yang belum aman jadi ketegangan shot ini.",
+      "story_logic": {
+        "state_in": "Gerobak separuh masuk x=+3,425, bak belakang di luar garis atap, Bento diam memandu di sisi jalur.",
+        "trigger": "Pendorong terus empurrar 0,62 m/dtk dari luar yang kering, pengiring menuntun tongkat di dalam, Bento acenar diam tidak meluncur.",
+        "state_out": "Gerobak x=+5,905, bak belakang x=+2,285 masih 1,2 m di luar mulut gudang, garis hujan x=-0,74 masih 2,7 m di belakang pendorong.",
+        "continuity_lock": [
+          "tangan pendorong menyentuh bak belakang offset x=-3,95 dari pusat gerobak, pengiring offset x=+3,10 z=+/-0,55 menahan tongkat terangkat 0,55 m",
+          "kecepatan gerobak 0,45-0,70 m/dtk, timeScale andar/empurrar disesuaikan stride native supaya kaki tidak meluncur",
+          "garis hujan selalu lebih dari 2 m di belakang pendorong, hujan di posisi gerobak nol, arah gerak kiri ke kanan tidak berubah"
+        ]
+      },
+      "camera": {
+        "type": "MEDIUM_WIDE",
+        "movement": "TRACK_RIGHT",
+        "from_pos": [
+          -2.6,
+          2.0,
+          8.6
+        ],
+        "to_pos": [
+          -0.6,
+          2.0,
+          8.6
+        ],
+        "lens_fov": 52,
+        "look_at_target": "ox_cart",
+        "look_at_point": [
+          0.4,
+          1.7,
+          0.3
+        ],
+        "movement_reason": "Track kanan lebar menjaga garis atap, bak yang masih di luar, dan interior gudang dalam satu frame supaya sisa jarak terbaca jelas.",
+        "look_at_point_from": [
+          0.4,
+          1.7,
+          0.3
+        ],
+        "look_at_point_to": [
+          2.4,
+          1.7,
+          0.3
+        ]
+      },
+      "staging": {
+        "foreground": "pendorong empurrar di luar atap",
+        "midground": "gerobak separuh masuk melewati garis atap",
+        "background": "interior gudang dan bento memandu, hujan mendekat di kiri luar"
+      },
+      "hero_subject": "bak belakang + pendorong + garis atap",
+      "framing_9_16": "petani sekitar 27% tinggi frame, bak dan pendorong hero di awal shot, mulut gudang dan Bento pemandu masuk frame kanan di akhir tracking; ujung tongkat dan pengiring sengaja keluar tepi kanan di dalam gudang; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "acenar",
+          "from": [
+            5.8,
+            0,
+            2.6
+          ],
+          "to": [
+            5.8,
+            0,
+            2.6
+          ],
+          "facing_from_xz": [
+            -1,
+            0.15
+          ],
+          "facing_to_xz": [
+            -1,
+            0.15
+          ],
+          "animation_segments": [
+            {
+              "anim": "acenar",
+              "from_sec": 0,
+              "to_sec": 1.6
+            },
+            {
+              "anim": "apontar",
+              "from_sec": 1.6,
+              "to_sec": 2.8
+            },
+            {
+              "anim": "acenar",
+              "from_sec": 2.8,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "memandu gerobak"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "tetap memandu diam"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "empurrar",
+          "from": [
+            -0.525,
+            0,
+            0.55
+          ],
+          "to": [
+            1.955,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "empurrar",
+          "from": [
+            -0.525,
+            0,
+            -0.55
+          ],
+          "to": [
+            1.955,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "andar",
+          "from": [
+            6.525,
+            0,
+            0.55
+          ],
+          "to": [
+            9.005,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "andar",
+          "from": [
+            6.525,
+            0,
+            -0.55
+          ],
+          "to": [
+            9.005,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            4.0
+          ]
+        }
+      ],
+      "animation_note": "bento diam memandu acenar 0-1,6, apontar jalur tengah 1,6-2,8, acenar 2,8-4,0, dilarang meluncur; pendorong empurrar 0,62 m/dtk; garis hujan lebih dari 2,5 m di belakang pendorong",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            3.425,
+            0,
+            0
+          ],
+          "to": [
+            5.905,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            7.36,
+            10,
+            -9
+          ],
+          "to": [
+            10.36,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.35,
+        "sky": "hujan mendekat dari kiri, interior gudang kering terang",
+        "rain_front_x": -0.74,
+        "rain_intensity": 0.65,
+        "wind_tree_lean_deg": 15,
+        "wet_ground": "basah menggelap untuk x < garis hujan yang bergerak -3,74 ke -0,74 di luar gudang, garis hujan tetap di belakang bak",
+        "sun_intensity_from": 0.35,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -3.74,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "kering, belum dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -10.74,
+          3.26
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0.55,
+        "tip_height_m_to": 0.55,
+        "speed_avg_mps": 0.62,
+        "speed_peak_mps": 0.62,
+        "easing": "konstan, mulai mendesak",
+        "move_window_sec": [
+          0,
+          4.0
+        ]
+      }
+    },
+    {
+      "shot_id": "S11",
+      "time_range_sec": [
+        36.0,
+        40.0
+      ],
+      "narration_beat": "[tanpa VO] Dorongan terakhir: bak belakang melewati garis atap, pendorong melangkah masuk, gerobak melambat dan berhenti utuh di bawah atap.",
+      "cut_motivation": "Potong pada dorongan separuh masuk; shot ini menyelesaikan gerakan masuk sampai utuh di bawah atap.",
+      "story_logic": {
+        "state_in": "Bak belakang masih di luar garis atap, pendorong di luar, hujan mendekat dari barat belum mencapai mulut gudang.",
+        "trigger": "Dorongan terakhir puncak 0,78 m/dtk lalu ease-out, bak melewati garis atap, pendorong melangkah masuk, gerobak berhenti penuh detik 3,6 shot ini.",
+        "state_out": "Gerobak utuh di bawah atap x=+8,4, bak belakang x=+4,78 di dalam mulut gudang, semua petani di bawah atap kering, garis hujan x=+2,26 belum mencapai mulut.",
+        "continuity_lock": [
+          "tangan pendorong menyentuh bak belakang offset x=-3,95 dari pusat gerobak, pengiring offset x=+3,10 z=+/-0,55 menahan tongkat terangkat 0,55 m",
+          "kecepatan gerobak 0,45-0,70 m/dtk, timeScale andar/empurrar disesuaikan stride native supaya kaki tidak meluncur",
+          "garis hujan selalu lebih dari 2 m di belakang pendorong, hujan di posisi gerobak nol, arah gerak kiri ke kanan tidak berubah"
+        ]
+      },
+      "camera": {
+        "type": "WIDE",
+        "movement": "TRACK_RIGHT",
+        "from_pos": [
+          -1.5,
+          2.8,
+          11.5
+        ],
+        "to_pos": [
+          0.5,
+          2.8,
+          11.5
+        ],
+        "lens_fov": 54,
+        "look_at_target": "ox_cart",
+        "look_at_point": [
+          4.6,
+          1.5,
+          0.4
+        ],
+        "movement_reason": "Track kanan mengikuti bak belakang melewati garis atap sampai berhenti dengan kelima petani di dalam frame sejak awal shot (terverifikasi proyeksi putaran 2)",
+        "look_at_point_from": [
+          4.6,
+          1.5,
+          0.4
+        ],
+        "look_at_point_to": [
+          6.6,
+          1.5,
+          0.4
+        ]
+      },
+      "staging": {
+        "foreground": "pendorong melangkah masuk bawah atap",
+        "midground": "gerobak utuh di jalur tengah gudang",
+        "background": "pengiring di tongkat, bento di jalur sisi, hujan di luar kiri"
+      },
+      "hero_subject": "gerobak utuh di bawah atap + lima petani",
+      "framing_9_16": "petani sekitar 20% tinggi frame, hero gerobak utuh di bawah atap dengan kelima petani di dalam frame; pilar sisi selatan tidak boleh menutupi hero; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "acenar",
+          "from": [
+            5.8,
+            0,
+            2.6
+          ],
+          "to": [
+            5.8,
+            0,
+            2.6
+          ],
+          "facing_from_xz": [
+            -1,
+            0.15
+          ],
+          "facing_to_xz": [
+            -1,
+            0.15
+          ],
+          "animation_segments": [
+            {
+              "anim": "acenar",
+              "from_sec": 0,
+              "to_sec": 1.6
+            },
+            {
+              "anim": "apontar",
+              "from_sec": 1.6,
+              "to_sec": 2.8
+            },
+            {
+              "anim": "parado",
+              "from_sec": 2.8,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "memandu gerobak masuk"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "memandang gerobak berhenti"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "empurrar",
+          "from": [
+            1.955,
+            0,
+            0.55
+          ],
+          "to": [
+            4.45,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 3.6
+            },
+            {
+              "anim": "parado",
+              "from_sec": 3.6,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.6
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "empurrar",
+          "from": [
+            1.955,
+            0,
+            -0.55
+          ],
+          "to": [
+            4.45,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "empurrar",
+              "from_sec": 0,
+              "to_sec": 3.6
+            },
+            {
+              "anim": "parado",
+              "from_sec": 3.6,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.6
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "andar",
+          "from": [
+            9.005,
+            0,
+            0.55
+          ],
+          "to": [
+            11.5,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 3.6
+            },
+            {
+              "anim": "parado",
+              "from_sec": 3.6,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.6
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "andar",
+          "from": [
+            9.005,
+            0,
+            -0.55
+          ],
+          "to": [
+            11.5,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            1,
+            0
+          ],
+          "animation_segments": [
+            {
+              "anim": "andar",
+              "from_sec": 0,
+              "to_sec": 3.6
+            },
+            {
+              "anim": "parado",
+              "from_sec": 3.6,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0,
+            3.6
+          ]
+        }
+      ],
+      "animation_note": "formasi bergerak puncak 0,78 m/dtk lalu ease-out berhenti detik 3,6 satu kurva dengan gerobak, settle parado 3,6-4; bento acenar 0-1,6, apontar jalur 1,6-2,8, parado 2,8-4; garis hujan di x=+2,26 belum mencapai mulut gudang",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            5.905,
+            0,
+            0
+          ],
+          "to": [
+            8.4,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            10.36,
+            10,
+            -9
+          ],
+          "to": [
+            13.36,
+            10,
+            -9
+          ],
+          "note": "awan bergerak +X sekitar 0,75 m/dtk, z=-9 y=10 tetap; garis depan hujan = pusat awan x - 11,1 sampai S11 (tirai hujan tertinggal di belakang massa awan gelap)"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.35,
+        "sky": "hujan deras mendekat di luar, interior kering",
+        "rain_front_x": 2.26,
+        "rain_intensity": 0.8,
+        "wind_tree_lean_deg": 15,
+        "wet_ground": "basah di luar gudang untuk x < garis hujan yang bergerak -0,74 ke +2,26, garis hujan belum mencapai mulut gudang x=+3,5",
+        "sun_intensity_from": 0.35,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": -0.74,
+        "rain_zone": "hujan hanya di x < rain_front_x, jauh di barat gerobak; hujan di posisi gerobak = 0",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "hay_bales",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "menggelap basah, sudah dilewati garis hujan"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "basah menggelap hanya di x < rain_front_x, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": [
+          -7.74,
+          6.26
+        ]
+      },
+      "cart_state": {
+        "tip_height_m_from": 0.55,
+        "tip_height_m_to": 0.55,
+        "speed_avg_mps": 0.693,
+        "speed_avg_shot_mps": 0.624,
+        "speed_peak_mps": 0.78,
+        "easing": "konstan 0,78 m/dtk detik 0-2,8 lalu ease-out linear ke 0 detik 2,8-3,6 (integral 2,50 m), settle parado 3,6-4,0; gerobak formasi kamera satu kurva progress yang sama",
+        "move_window_sec": [
+          0,
+          3.6
+        ]
+      }
+    },
+    {
+      "shot_id": "S12",
+      "time_range_sec": [
+        40.0,
+        44.0
+      ],
+      "narration_beat": "[tanpa VO] Hujan deras tiba di luar gudang dan menyapu melewati mulutnya, tanah luar menggelap basah, gerobak dan petani di bawah atap kering memandang keluar.",
+      "cut_motivation": "Potong saat gerobak baru berhenti utuh di dalam; hujan yang tiba membuktikan mereka sampai tepat waktu.",
+      "story_logic": {
+        "state_in": "Gerobak utuh kering di bawah atap x=+8,4 ujung tongkat masih terangkat ditahan pengiring, semua petani di bawah atap, garis hujan x=+2,26 belum mencapai mulut gudang.",
+        "trigger": "Pengiring menurunkan tongkat ke lantai, petani berputar memandang keluar, hujan deras tiba di luar gudang dan tanah luar menggelap basah; bale tertinggal sudah basah sejak S08 dan tidak diperlihatkan lagi di shot ini.",
+        "state_out": "Hujan penuh di luar dan kekeringan di dalam terlihat dalam satu frame; semua petani menghadap mulut gudang dan hujan di kiri luar, posisi tidak berubah.",
+        "continuity_lock": [
+          "tidak ada hujan menembus atap mengenai gerobak atau petani di dalam",
+          "kontras basah gelap di luar versus kering terang di bawah atap terbaca dalam satu frame",
+          "tidak ada yang keluar lagi mengambil hay bale yang sudah basah"
+        ]
+      },
+      "camera": {
+        "type": "MEDIUM_WIDE",
+        "movement": "SLOW_PUSH_IN",
+        "from_pos": [
+          -5.5,
+          3.4,
+          13
+        ],
+        "to_pos": [
+          -5.25,
+          3.35,
+          12.75
+        ],
+        "lens_fov": 58,
+        "look_at_target": "ox_cart",
+        "look_at_point": [
+          6.3,
+          1.65,
+          0.2
+        ],
+        "movement_reason": "Push-in pelan menahan kontras basah di luar dan kering di dalam cukup lama supaya penonton memastikan sendiri mereka tiba tepat waktu.",
+        "look_at_point_from": [
+          6.3,
+          1.65,
+          0.2
+        ],
+        "look_at_point_to": [
+          6.3,
+          1.65,
+          0.2
+        ]
+      },
+      "staging": {
+        "foreground": "petani kering memandang keluar",
+        "midground": "gerobak kering di bawah atap",
+        "background": "hujan deras dan tanah basah di luar mulut gudang; bale basah di ladang kiri di luar frame shot ini"
+      },
+      "hero_subject": "hujan di luar mulut gudang + bak kering di dalam",
+      "framing_9_16": "petani sekitar 15-20% tinggi frame, hero kontras hujan deras kiri luar vs bak kering kanan dalam; kelima petani dan ujung tongkat di dalam frame (proyeksi putaran 2), bale tepi di luar frame; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "parado",
+          "from": [
+            5.8,
+            0,
+            2.6
+          ],
+          "to": [
+            5.8,
+            0,
+            2.6
+          ],
+          "facing_from_xz": [
+            -1,
+            0.15
+          ],
+          "facing_to_xz": [
+            -1,
+            0.15
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "memandang mulut gudang"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "memandang hujan di luar"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "parado",
+          "from": [
+            4.45,
+            0,
+            0.55
+          ],
+          "to": [
+            4.45,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            -1,
+            0.1
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "menghadap bak"
+            },
+            {
+              "at_sec": 1.2,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "berputar memandang hujan di luar"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "memandang hujan"
+            }
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "parado",
+          "from": [
+            4.45,
+            0,
+            -0.55
+          ],
+          "to": [
+            4.45,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            -1,
+            0.1
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "menghadap bak"
+            },
+            {
+              "at_sec": 1.2,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "berputar memandang hujan di luar"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "memandang hujan"
+            }
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "parado",
+          "from": [
+            11.5,
+            0,
+            0.55
+          ],
+          "to": [
+            11.5,
+            0,
+            0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            -1,
+            0.1
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "menahan tongkat menghadap +X"
+            },
+            {
+              "at_sec": 1.2,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "selesai menurunkan tongkat ke lantai"
+            },
+            {
+              "at_sec": 2.0,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "berputar memandang hujan di luar"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "memandang hujan"
+            }
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "parado",
+          "from": [
+            11.5,
+            0,
+            -0.55
+          ],
+          "to": [
+            11.5,
+            0,
+            -0.55
+          ],
+          "facing_from_xz": [
+            1,
+            0
+          ],
+          "facing_to_xz": [
+            -1,
+            0.1
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "menahan tongkat menghadap +X"
+            },
+            {
+              "at_sec": 1.2,
+              "facing_xz": [
+                1,
+                0
+              ],
+              "note": "selesai menurunkan tongkat ke lantai"
+            },
+            {
+              "at_sec": 2.0,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "berputar memandang hujan di luar"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "memandang hujan"
+            }
+          ]
+        }
+      ],
+      "animation_note": "pengiring parado menurunkan ujung tongkat ke lantai 0-1,2 dtk (lean prosedural, tangan dekat tongkat) lalu berputar memandang hujan sampai 2,0 dtk; pendorong berputar memandang hujan 0-1,2 dtk; garis depan hujan mencapai mulut gudang sekitar 1,7 dtk lalu mendung penuh, hujan hanya di luar tapak gudang, foreground selatan tipis",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            8.4,
+            0,
+            0
+          ],
+          "to": [
+            8.4,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            13.36,
+            10,
+            -9
+          ],
+          "to": [
+            15.2,
+            10,
+            -9
+          ],
+          "note": "lobus depan melambat dan berhenti di atas gudang, deck meluas jadi mendung penuh menutupi seluruh adegan; hujan deras di semua area luar tapak gudang"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.32,
+        "sky": "hujan deras penuh di luar gudang",
+        "rain_front_x": null,
+        "rain_intensity": 1.0,
+        "wind_tree_lean_deg": 15,
+        "wet_ground": "semua tanah di luar atap basah menggelap, lantai bawah atap kering",
+        "sun_intensity_from": 0.35,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": 2.26,
+        "rain_zone": "transisi S12: garis depan menyapu mulut gudang sekitar detik 1,7, deck meluas jadi mendung penuh di akhir shot, hujan deras di semua area luar tapak gudang termasuk foreground selatan tipis; interior kering",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "hay_bales",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "semua tanah luar atap basah menggelap, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": "mendung penuh menutupi seluruh adegan"
+      },
+      "cart_state": {
+        "tip_height_m_from": 0.55,
+        "tip_height_m_to": 0,
+        "speed_avg_mps": 0,
+        "speed_peak_mps": 0,
+        "easing": "gerobak berhenti utuh di bawah atap; pengiring menurunkan ujung tongkat ke lantai detik 0-1,2 selagi masih di sisi tongkat, sesudah itu gerobak parkir tongkat menempel lantai",
+        "tip_lower_window_sec": [
+          0,
+          1.2
+        ]
+      }
+    },
+    {
+      "shot_id": "S13",
+      "time_range_sec": [
+        44.0,
+        48.0
+      ],
+      "narration_beat": "[tanpa VO] Petani melangkah pendek mengelilingi gerobak ke posisi lega, Bento menunjuk muatan kayu kering lalu menunjuk hujan deras di luar.",
+      "cut_motivation": "Potong sesudah pandangan diam ke hujan; dua tunjukan Bento merangkum sebab dan hasil cerita.",
+      "story_logic": {
+        "state_in": "Gerobak kering utuh di bawah atap, petani di posisi dorong akhir memandang hujan, hujan deras di luar.",
+        "trigger": "Petani melangkah pendek mengelilingi gerobak tanpa menembusnya, Bento andar pendek lalu diam apontar muatan kering dan apontar hujan di luar.",
+        "state_out": "Grup berada di sekeliling gerobak, Bento menunjuk hujan di luar; sebab-akibat ditegaskan: muatan kering di dalam, hujan deras di luar.",
+        "continuity_lock": [
+          "lintasan petani langkah pendek mengelilingi gerobak, dilarang menembus tapak gerobak; green ke barat bak belakang, old ke timur ujung tongkat",
+          "bento hanya berpindah selama segmen andar, diam selama apontar muatan dan apontar hujan",
+          "hujan hanya di luar tapak gudang, grup dan muatan tetap kering"
+        ]
+      },
+      "camera": {
+        "type": "MEDIUM",
+        "movement": "SLOW_PUSH_IN",
+        "from_pos": [
+          6.2,
+          2.0,
+          10.6
+        ],
+        "to_pos": [
+          6.45,
+          2.0,
+          10.45
+        ],
+        "lens_fov": 54,
+        "look_at_target": "bento",
+        "look_at_point": [
+          7.0,
+          1.5,
+          0.4
+        ],
+        "movement_reason": "Push-in pelan ke Bento dan bak muatan kering dengan hujan foreground selatan di tepi kiri frame dan traktor sudut belakang di luar frame (terverifikasi proyeksi putaran 2)",
+        "look_at_point_from": [
+          7.0,
+          1.5,
+          0.4
+        ],
+        "look_at_point_to": [
+          7.0,
+          1.5,
+          0.4
+        ]
+      },
+      "staging": {
+        "foreground": "bento apontar dan grup berkumpul di sisi kamera",
+        "midground": "bak muatan kayu kering",
+        "background": "hujan foreground selatan di tepi kiri frame, interior gudang; mulut gudang di luar frame kiri shot ini"
+      },
+      "hero_subject": "bento menunjuk muatan kering dan hujan",
+      "framing_9_16": "bento sekitar 23% tinggi frame (proyeksi putaran 2), bak muatan kering dan worker di dalam frame, green_jacket keluar tepi kiri selama shot, woman dan old_man di luar frame kanan, ketiganya terlihat lagi di wide S14, mulut gudang dan traktor di luar frame, hujan foreground selatan terbaca di tepi kiri yang ditunjuk Bento; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "apontar",
+          "from": [
+            5.8,
+            0,
+            2.6
+          ],
+          "to": [
+            6.4,
+            0,
+            2.55
+          ],
+          "facing_from_xz": [
+            -1,
+            0.15
+          ],
+          "facing_to_xz": [
+            -1,
+            0.15
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 0.4
+            },
+            {
+              "anim": "andar",
+              "from_sec": 0.4,
+              "to_sec": 1.4
+            },
+            {
+              "anim": "parado",
+              "from_sec": 1.4,
+              "to_sec": 1.8
+            },
+            {
+              "anim": "apontar",
+              "from_sec": 1.8,
+              "to_sec": 2.8
+            },
+            {
+              "anim": "parado",
+              "from_sec": 2.8,
+              "to_sec": 3.1
+            },
+            {
+              "anim": "apontar",
+              "from_sec": 3.1,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0.4,
+            1.4
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "memandang hujan"
+            },
+            {
+              "at_sec": 0.4,
+              "facing_xz": [
+                0.99,
+                -0.1
+              ],
+              "note": "berputar menghadap arah andar"
+            },
+            {
+              "at_sec": 1.4,
+              "facing_xz": [
+                0.99,
+                -0.1
+              ],
+              "note": "tiba menghadap arah andar"
+            },
+            {
+              "at_sec": 1.8,
+              "facing_xz": [
+                0.19,
+                -0.98
+              ],
+              "note": "berputar menghadap muatan di bak"
+            },
+            {
+              "at_sec": 2.8,
+              "facing_xz": [
+                0.19,
+                -0.98
+              ],
+              "note": "apontar muatan kayu kering"
+            },
+            {
+              "at_sec": 3.1,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "berputar menghadap hujan di luar"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "apontar hujan deras di luar"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "andar",
+          "from": [
+            4.45,
+            0,
+            0.55
+          ],
+          "to": [
+            5.1,
+            0,
+            2.0
+          ],
+          "facing_from_xz": [
+            -1,
+            0.1
+          ],
+          "facing_to_xz": [
+            -0.55,
+            0.83
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 0.5
+            },
+            {
+              "anim": "andar",
+              "from_sec": 0.5,
+              "to_sec": 2.8
+            },
+            {
+              "anim": "parado",
+              "from_sec": 2.8,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0.5,
+            2.8
+          ],
+          "facing_walk_xz": [
+            0.41,
+            0.91
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "memandang hujan"
+            },
+            {
+              "at_sec": 0.5,
+              "facing_xz": [
+                0.41,
+                0.91
+              ],
+              "note": "berputar di tempat menghadap arah andar"
+            },
+            {
+              "at_sec": 2.8,
+              "facing_xz": [
+                0.41,
+                0.91
+              ],
+              "note": "tiba menghadap arah andar"
+            },
+            {
+              "at_sec": 3.4,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "berputar menghadap kamera untuk sorak"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "menghadap kamera"
+            }
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "andar",
+          "from": [
+            4.45,
+            0,
+            -0.55
+          ],
+          "to": [
+            3.95,
+            0,
+            -0.9
+          ],
+          "facing_from_xz": [
+            -1,
+            0.1
+          ],
+          "facing_to_xz": [
+            -0.55,
+            0.83
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 0.5
+            },
+            {
+              "anim": "andar",
+              "from_sec": 0.5,
+              "to_sec": 1.8
+            },
+            {
+              "anim": "parado",
+              "from_sec": 1.8,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0.5,
+            1.8
+          ],
+          "facing_walk_xz": [
+            -0.82,
+            -0.57
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "memandang hujan"
+            },
+            {
+              "at_sec": 0.5,
+              "facing_xz": [
+                -0.82,
+                -0.57
+              ],
+              "note": "berputar di tempat menghadap arah andar"
+            },
+            {
+              "at_sec": 1.8,
+              "facing_xz": [
+                -0.82,
+                -0.57
+              ],
+              "note": "tiba menghadap arah andar"
+            },
+            {
+              "at_sec": 2.4,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "berputar menghadap kamera untuk sorak"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "menghadap kamera"
+            }
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "andar",
+          "from": [
+            11.5,
+            0,
+            0.55
+          ],
+          "to": [
+            10.8,
+            0,
+            1.9
+          ],
+          "facing_from_xz": [
+            -1,
+            0.1
+          ],
+          "facing_to_xz": [
+            -0.55,
+            0.83
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 0.5
+            },
+            {
+              "anim": "andar",
+              "from_sec": 0.5,
+              "to_sec": 2.8
+            },
+            {
+              "anim": "parado",
+              "from_sec": 2.8,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0.5,
+            2.8
+          ],
+          "facing_walk_xz": [
+            -0.6,
+            0.8
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "memandang hujan"
+            },
+            {
+              "at_sec": 0.5,
+              "facing_xz": [
+                -0.5,
+                0.86
+              ],
+              "note": "berputar di tempat menghadap arah andar"
+            },
+            {
+              "at_sec": 2.8,
+              "facing_xz": [
+                -0.5,
+                0.86
+              ],
+              "note": "tiba menghadap arah andar"
+            },
+            {
+              "at_sec": 3.4,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "berputar menghadap kamera untuk sorak"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "menghadap kamera"
+            }
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "andar",
+          "from": [
+            11.5,
+            0,
+            -0.55
+          ],
+          "to": [
+            12.65,
+            0,
+            -0.35
+          ],
+          "facing_from_xz": [
+            -1,
+            0.1
+          ],
+          "facing_to_xz": [
+            -0.55,
+            0.83
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 0.5
+            },
+            {
+              "anim": "andar",
+              "from_sec": 0.5,
+              "to_sec": 2.8
+            },
+            {
+              "anim": "parado",
+              "from_sec": 2.8,
+              "to_sec": 4.0
+            }
+          ],
+          "move_window_sec": [
+            0.5,
+            2.8
+          ],
+          "facing_walk_xz": [
+            0.99,
+            0.17
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -1,
+                0.1
+              ],
+              "note": "memandang hujan"
+            },
+            {
+              "at_sec": 0.5,
+              "facing_xz": [
+                0.99,
+                0.17
+              ],
+              "note": "berputar di tempat menghadap arah andar"
+            },
+            {
+              "at_sec": 2.8,
+              "facing_xz": [
+                0.99,
+                0.17
+              ],
+              "note": "tiba menghadap arah andar"
+            },
+            {
+              "at_sec": 3.4,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "berputar menghadap kamera untuk sorak"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "menghadap kamera"
+            }
+          ]
+        }
+      ],
+      "animation_note": "petani parado berputar menghadap arah andar 0-0,5 dtk, andar langkah pendek tanpa menembus gerobak (green tiba 1,8 dtk, yang lain 2,8 dtk), lalu berputar menghadap kamera; bento parado berputar 0-0,4, andar 0,4-1,4, parado berputar ke muatan 1,4-1,8, apontar muatan kering 1,8-2,8, parado berputar 2,8-3,1, apontar hujan 3,1-4,0",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            8.4,
+            0,
+            0
+          ],
+          "to": [
+            8.4,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            15.2,
+            10,
+            -9
+          ],
+          "to": [
+            16.0,
+            10,
+            -9
+          ],
+          "note": "lobus depan melambat dan berhenti di atas gudang, deck meluas jadi mendung penuh menutupi seluruh adegan; hujan deras di semua area luar tapak gudang"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.32,
+        "sky": "hujan deras di luar, interior kering",
+        "rain_front_x": null,
+        "rain_intensity": 1.0,
+        "wind_tree_lean_deg": 14,
+        "wet_ground": "basah di luar atap, kering di bawah atap",
+        "sun_intensity_from": 0.32,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": null,
+        "rain_zone": "hujan deras di semua area luar tapak gudang termasuk foreground selatan kamera; interior gudang kering tanpa garis hujan",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "hay_bales",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "semua tanah luar atap basah menggelap, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": "mendung penuh menutupi seluruh adegan"
+      },
+      "cart_state": {
+        "tip_height_m_from": 0,
+        "tip_height_m_to": 0,
+        "speed_avg_mps": 0,
+        "speed_peak_mps": 0,
+        "easing": "parkir utuh di bawah atap, ujung tongkat menempel lantai sejak S12"
+      }
+    },
+    {
+      "shot_id": "S14",
+      "time_range_sec": [
+        48.0,
+        52.0
+      ],
+      "narration_beat": "[tanpa VO] Kelima petani bersorak lega mengelilingi gerobak kering di bawah atap, hujan deras tetap turun di luar sebagai latar.",
+      "cut_motivation": "Potong sesudah tunjukan Bento ke hujan di akhir S13; shot penutup menahan hasil akhir sampai gerakan mereda.",
+      "story_logic": {
+        "state_in": "Grup mengelilingi gerobak kering di bawah atap, hujan deras di luar, kelegaan mulai terlihat.",
+        "trigger": "Kelima petani comemorar/torcer bersama lalu mereda ke parado puas pada settle akhir.",
+        "state_out": "Gambar penutup terkunci: gerobak penuh kering di bawah atap, lima petani sorak lega di dalam frame, hujan deras di luar.",
+        "continuity_lock": [
+          "kelima petani mengelilingi gerobak kering dan semuanya di dalam frame penutup",
+          "hujan deras tetap di luar tapak gudang sebagai latar, interior kering terang",
+          "settle parado puas 0,5 dtk terakhir, tidak ada tokoh berpindah posisi"
+        ]
+      },
+      "camera": {
+        "type": "WIDE",
+        "movement": "SLOW_PUSH_IN",
+        "from_pos": [
+          -2.6,
+          3.8,
+          13.5
+        ],
+        "to_pos": [
+          -2.35,
+          3.75,
+          13.3
+        ],
+        "lens_fov": 58,
+        "look_at_target": "ox_cart",
+        "look_at_point": [
+          6.6,
+          1.6,
+          0.4
+        ],
+        "movement_reason": "Push-in sangat pelan menutup cerita pada grup lega dan gerobak kering, membiarkan hujan di luar tetap jadi latar bukti taruhan.",
+        "look_at_point_from": [
+          6.6,
+          1.6,
+          0.4
+        ],
+        "look_at_point_to": [
+          6.6,
+          1.6,
+          0.4
+        ]
+      },
+      "staging": {
+        "foreground": "lima petani comemorar dan torcer",
+        "midground": "gerobak penuh kayu kering di bawah atap",
+        "background": "hujan deras dan tanah basah di luar gudang"
+      },
+      "hero_subject": "grup lima petani + gerobak kering + hujan di luar",
+      "framing_9_16": "petani sekitar 15-18% tinggi frame pada establishing penutup, kelima petani dan gerobak utuh wajib di dalam frame, mulut gudang dan hujan terbaca di kiri; verifikasi contact sheet [Kamera diperbarui putaran perbaikan QA F1-F6: hero lebih besar, hujan hanya di luar tapak shed tanpa foreground selatan, traktor tertutup tumpukan hay+geser shed utara; cerita/durasi tidak berubah.]",
+      "actors": [
+        {
+          "name": "bento",
+          "animation": "comemorar",
+          "from": [
+            6.4,
+            0,
+            2.55
+          ],
+          "to": [
+            6.4,
+            0,
+            2.55
+          ],
+          "facing_from_xz": [
+            -1,
+            0.15
+          ],
+          "facing_to_xz": [
+            -0.55,
+            0.83
+          ],
+          "animation_segments": [
+            {
+              "anim": "parado",
+              "from_sec": 0,
+              "to_sec": 0.6
+            },
+            {
+              "anim": "comemorar",
+              "from_sec": 0.6,
+              "to_sec": 3.5
+            },
+            {
+              "anim": "parado",
+              "from_sec": 3.5,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -1,
+                0.15
+              ],
+              "note": "menghadap hujan"
+            },
+            {
+              "at_sec": 0.6,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "berputar menghadap kamera"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "sorak menghadap kamera"
+            }
+          ]
+        },
+        {
+          "name": "worker",
+          "animation": "torcer",
+          "from": [
+            5.1,
+            0,
+            2.0
+          ],
+          "to": [
+            5.1,
+            0,
+            2.0
+          ],
+          "facing_from_xz": [
+            -0.55,
+            0.83
+          ],
+          "facing_to_xz": [
+            -0.55,
+            0.83
+          ],
+          "animation_segments": [
+            {
+              "anim": "torcer",
+              "from_sec": 0,
+              "to_sec": 3.5
+            },
+            {
+              "anim": "parado",
+              "from_sec": 3.5,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "menghadap kamera"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "sorak menghadap kamera"
+            }
+          ]
+        },
+        {
+          "name": "green_jacket",
+          "animation": "comemorar",
+          "from": [
+            3.95,
+            0,
+            -0.9
+          ],
+          "to": [
+            3.95,
+            0,
+            -0.9
+          ],
+          "facing_from_xz": [
+            -0.55,
+            0.83
+          ],
+          "facing_to_xz": [
+            -0.55,
+            0.83
+          ],
+          "animation_segments": [
+            {
+              "anim": "comemorar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            },
+            {
+              "anim": "parado",
+              "from_sec": 3.5,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "menghadap kamera"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "sorak menghadap kamera"
+            }
+          ]
+        },
+        {
+          "name": "woman_green_polo",
+          "animation": "torcer",
+          "from": [
+            10.8,
+            0,
+            1.9
+          ],
+          "to": [
+            10.8,
+            0,
+            1.9
+          ],
+          "facing_from_xz": [
+            -0.55,
+            0.83
+          ],
+          "facing_to_xz": [
+            -0.55,
+            0.83
+          ],
+          "animation_segments": [
+            {
+              "anim": "torcer",
+              "from_sec": 0,
+              "to_sec": 3.5
+            },
+            {
+              "anim": "parado",
+              "from_sec": 3.5,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "menghadap kamera"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "sorak menghadap kamera"
+            }
+          ]
+        },
+        {
+          "name": "old_man_green",
+          "animation": "comemorar",
+          "from": [
+            12.65,
+            0,
+            -0.35
+          ],
+          "to": [
+            12.65,
+            0,
+            -0.35
+          ],
+          "facing_from_xz": [
+            -0.55,
+            0.83
+          ],
+          "facing_to_xz": [
+            -0.55,
+            0.83
+          ],
+          "animation_segments": [
+            {
+              "anim": "comemorar",
+              "from_sec": 0,
+              "to_sec": 3.5
+            },
+            {
+              "anim": "parado",
+              "from_sec": 3.5,
+              "to_sec": 4.0
+            }
+          ],
+          "facing_keyframes": [
+            {
+              "at_sec": 0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "menghadap kamera"
+            },
+            {
+              "at_sec": 4.0,
+              "facing_xz": [
+                -0.55,
+                0.83
+              ],
+              "note": "sorak menghadap kamera"
+            }
+          ]
+        }
+      ],
+      "animation_note": "bento parado berputar menghadap kamera 0-0,6 dtk lalu comemorar; petani lain comemorar/torcer menghadap kamera di sekeliling gerobak kering; mereda jadi parado puas 3,5-4,0 dtk (settle penutup); ujung tongkat menempel lantai",
+      "moving_props": {
+        "ox_cart": {
+          "from": [
+            8.4,
+            0,
+            0
+          ],
+          "to": [
+            8.4,
+            0,
+            0
+          ],
+          "note": "anchor pusat tapak gerobak; tongkat +X bak -X; roda berputar searah +X tanpa selip; lihat cart_state untuk tinggi ujung tongkat dan kecepatan"
+        },
+        "awan_gelap": {
+          "from": [
+            16.0,
+            10,
+            -9
+          ],
+          "to": [
+            16.4,
+            10,
+            -9
+          ],
+          "note": "lobus depan melambat dan berhenti di atas gudang, deck meluas jadi mendung penuh menutupi seluruh adegan; hujan deras di semua area luar tapak gudang"
+        }
+      },
+      "weather": {
+        "sun_intensity": 0.32,
+        "sky": "hujan deras di luar, interior kering terang",
+        "rain_front_x": null,
+        "rain_intensity": 1.0,
+        "wind_tree_lean_deg": 13,
+        "wet_ground": "basah di luar atap, kering di bawah atap",
+        "sun_intensity_from": 0.32,
+        "shed_interior_fill": 0.85,
+        "rain_slant_deg": 8,
+        "rain_front_x_from": null,
+        "rain_zone": "hujan deras di semua area luar tapak gudang termasuk foreground selatan kamera; interior gudang kering tanpa garis hujan",
+        "wet_objects": [
+          {
+            "object": "hay_bale_tepi",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "hay_bales",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "ladang_jagung",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "ladang_jagung_2",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "pohon_barat",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "pohon_tengah",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "pohon_dekat_gudang",
+            "state": "menggelap basah, hujan deras di luar tapak gudang"
+          },
+          {
+            "object": "jalan_tanah",
+            "state": "semua tanah luar atap basah menggelap, lantai bawah atap kering"
+          }
+        ],
+        "rain_deck_x_range": "mendung penuh menutupi seluruh adegan"
+      },
+      "cart_state": {
+        "tip_height_m_from": 0,
+        "tip_height_m_to": 0,
+        "speed_avg_mps": 0,
+        "speed_peak_mps": 0,
+        "easing": "parkir utuh di bawah atap, ujung tongkat menempel lantai sejak S12"
+      }
+    }
+  ]
+}
