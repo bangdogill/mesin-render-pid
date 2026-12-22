@@ -3,9 +3,12 @@
 # Paralel per potongan frame: tiap job matrix render rentang frame-nya
 # sendiri (scene seek waktu absolut via window.__seek), lalu digabung.
 # Aturan Hendra: render penuh hanya VPS Sydney/GitHub Actions, tidak di VM.
-# v2.1: flag SwiftShader wajib (run #3 gagal WebGL context loss tanpa flag),
-# ffmpeg bawaan runner diutamakan, unduhan statis hanya cadangan ber-retry+validasi,
-# cache ffmpeg dibuang (race antar job paralel merusak tar.xz di run #3).
+# v2.1: flag SwiftShader wajib (run #3 gagal WebGL context loss tanpa flag).
+# v2.2: ffmpeg tidak selalu ada di image runner (run #5 potongan 3 gagal,
+# unduhan johnvansickle 3x rusak). Sekarang hanya job rencana yang mengunduh
+# ffmpeg statis BtbN (GitHub) sekali + menyimpannya ke cache; job render dan
+# gabung restore cache read-only (tanpa balapan tulis) bila ffmpeg bawaan
+# tidak ada, dengan fallback unduh BtbN ber-retry+validasi bila cache kosong.
 name: Render Proyek
 
 "on":
@@ -104,6 +107,33 @@ jobs:
               fh.write(f"matrix={json.dumps({'include': chunks})}\n")
           EOF
 
+      # Satu-satunya job yang mengunduh ffmpeg statis (BtbN via GitHub).
+      # Cache disimpan job ini saja; job paralel tidak ikut menulis cache.
+      - name: Cache ffmpeg statis BtbN
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/ffmpeg-cache/ff.tar.xz
+          key: ffmpeg-btbn-linux64-gpl-v1
+
+      - name: Siapkan ffmpeg statis untuk job lain
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ffmpeg-cache"
+          if [ -f "$HOME/ffmpeg-cache/ff.tar.xz" ] && xz -t "$HOME/ffmpeg-cache/ff.tar.xz" 2>/dev/null; then
+            echo "ffmpeg statis dari cache: $(stat -c%s "$HOME/ffmpeg-cache/ff.tar.xz") byte"
+          else
+            echo "cache ffmpeg kosong/rusak, unduh BtbN sekali di job rencana"
+            ok=0
+            for i in 1 2 3; do
+              curl -fsSL --retry 2 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz -o "$HOME/ffmpeg-cache/ff.tar.xz" \
+                && [ "$(stat -c%s "$HOME/ffmpeg-cache/ff.tar.xz")" -gt 50000000 ] \
+                && xz -t "$HOME/ffmpeg-cache/ff.tar.xz" && { ok=1; break; }
+              echo "unduhan ffmpeg BtbN percobaan $i rusak/kecil, ulangi"; sleep 5
+            done
+            [ "$ok" = 1 ] || { echo "ffmpeg BtbN gagal diunduh valid 3x"; exit 1; }
+            echo "ffmpeg statis terunduh valid: $(stat -c%s "$HOME/ffmpeg-cache/ff.tar.xz") byte"
+          fi
+
   render:
     name: Render potongan ${{ matrix.i }}
     needs: rencana
@@ -127,9 +157,15 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.npm
-          key: render21-${{ runner.os }}-npm
+          key: render22-${{ runner.os }}-npm
           restore-keys: |
-            render21-${{ runner.os }}-
+            render22-${{ runner.os }}-
+
+      - name: Restore cache ffmpeg statis (read-only)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/ffmpeg-cache/ff.tar.xz
+          key: ffmpeg-btbn-linux64-gpl-v1
 
       - name: Siapkan ffmpeg dan dependensi minimal
         run: |
@@ -137,16 +173,22 @@ jobs:
           if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
             echo "ffmpeg bawaan runner: $(ffmpeg -version | head -1)"
           else
-            echo "ffmpeg bawaan tidak ada, unduh statis dengan retry+validasi"
-            ok=0
-            for i in 1 2 3; do
-              curl -fsSL --retry 2 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ff.tar.xz \
-                && [ "$(stat -c%s /tmp/ff.tar.xz)" -gt 10000000 ]                 && xz -t /tmp/ff.tar.xz && { ok=1; break; }
-              echo "unduhan ffmpeg percobaan $i rusak/kecil, ulangi"; sleep 5
-            done
-            [ "$ok" = 1 ] || { echo "ffmpeg statis gagal diunduh valid 3x"; exit 1; }
-            mkdir -p "$HOME/ffmpeg-static"
-            tar -xJf /tmp/ff.tar.xz -C "$HOME/ffmpeg-static" --strip-components=1
+            echo "ffmpeg bawaan tidak ada, pakai statis BtbN dari cache rencana"
+            mkdir -p "$HOME/ffmpeg-cache" "$HOME/ffmpeg-static"
+            if [ ! -f "$HOME/ffmpeg-cache/ff.tar.xz" ] || ! xz -t "$HOME/ffmpeg-cache/ff.tar.xz" 2>/dev/null; then
+              echo "cache kosong/rusak, fallback unduh BtbN ber-retry+validasi"
+              ok=0
+              for i in 1 2 3; do
+                curl -fsSL --retry 2 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz -o "$HOME/ffmpeg-cache/ff.tar.xz" \
+                  && [ "$(stat -c%s "$HOME/ffmpeg-cache/ff.tar.xz")" -gt 50000000 ] \
+                  && xz -t "$HOME/ffmpeg-cache/ff.tar.xz" && { ok=1; break; }
+                echo "unduhan ffmpeg BtbN percobaan $i rusak/kecil, ulangi"; sleep 5
+              done
+              [ "$ok" = 1 ] || { echo "ffmpeg BtbN gagal diunduh valid 3x"; exit 1; }
+            fi
+            tar -xJf "$HOME/ffmpeg-cache/ff.tar.xz" -C "$HOME/ffmpeg-static" \
+              --strip-components=2 --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
+            chmod +x "$HOME/ffmpeg-static/ffmpeg" "$HOME/ffmpeg-static/ffprobe"
             echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
             "$HOME/ffmpeg-static/ffmpeg" -version | head -1
           fi
@@ -215,22 +257,34 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Restore cache ffmpeg statis (read-only)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/ffmpeg-cache/ff.tar.xz
+          key: ffmpeg-btbn-linux64-gpl-v1
+
       - name: Siapkan ffmpeg
         run: |
           set -euo pipefail
           if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
             echo "ffmpeg bawaan runner: $(ffmpeg -version | head -1)"
           else
-            echo "ffmpeg bawaan tidak ada, unduh statis dengan retry+validasi"
-            ok=0
-            for i in 1 2 3; do
-              curl -fsSL --retry 2 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ff.tar.xz \
-                && [ "$(stat -c%s /tmp/ff.tar.xz)" -gt 10000000 ]                 && xz -t /tmp/ff.tar.xz && { ok=1; break; }
-              echo "unduhan ffmpeg percobaan $i rusak/kecil, ulangi"; sleep 5
-            done
-            [ "$ok" = 1 ] || { echo "ffmpeg statis gagal diunduh valid 3x"; exit 1; }
-            mkdir -p "$HOME/ffmpeg-static"
-            tar -xJf /tmp/ff.tar.xz -C "$HOME/ffmpeg-static" --strip-components=1
+            echo "ffmpeg bawaan tidak ada, pakai statis BtbN dari cache rencana"
+            mkdir -p "$HOME/ffmpeg-cache" "$HOME/ffmpeg-static"
+            if [ ! -f "$HOME/ffmpeg-cache/ff.tar.xz" ] || ! xz -t "$HOME/ffmpeg-cache/ff.tar.xz" 2>/dev/null; then
+              echo "cache kosong/rusak, fallback unduh BtbN ber-retry+validasi"
+              ok=0
+              for i in 1 2 3; do
+                curl -fsSL --retry 2 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz -o "$HOME/ffmpeg-cache/ff.tar.xz" \
+                  && [ "$(stat -c%s "$HOME/ffmpeg-cache/ff.tar.xz")" -gt 50000000 ] \
+                  && xz -t "$HOME/ffmpeg-cache/ff.tar.xz" && { ok=1; break; }
+                echo "unduhan ffmpeg BtbN percobaan $i rusak/kecil, ulangi"; sleep 5
+              done
+              [ "$ok" = 1 ] || { echo "ffmpeg BtbN gagal diunduh valid 3x"; exit 1; }
+            fi
+            tar -xJf "$HOME/ffmpeg-cache/ff.tar.xz" -C "$HOME/ffmpeg-static" \
+              --strip-components=2 --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
+            chmod +x "$HOME/ffmpeg-static/ffmpeg" "$HOME/ffmpeg-static/ffprobe"
             echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
             "$HOME/ffmpeg-static/ffmpeg" -version | head -1
           fi
