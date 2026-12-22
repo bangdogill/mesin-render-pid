@@ -1,0 +1,443 @@
+# Render proyek Three.js mesin-render-pid di GitHub Actions (1080x1920, 30fps).
+# workflow_dispatch saja: tidak ada render tak sengaja dari push.
+# v3.2: bundel subset per film diambil runner dari VPS Sydney saat run
+# (SSH forced-command, secret VPS_RENDER_SSH_KEY, hash divalidasi);
+# file mentah Polyfork CC BY tidak pernah masuk repo publik.
+# v3.1: paralel PER SHOT dari shot_manifest.json (1 runner per shot, batas
+# potongan pas di cut, urutan gabung dari manifest) atau per potongan frame
+# bila manifest tidak ada. Scene seek waktu absolut via window.__seek.
+# Basis perbaikan v2.2 stabil (run dingin 3m29s, hangat 3m1s): flag
+# SwiftShader patch dua pola, ffmpeg BtbN sekali di job rencana + cache
+# read-only, tanpa apt, gerbang ACC, bed ambience -28..-34 LUFS.
+# Aturan Hendra: render penuh hanya VPS Sydney/GitHub Actions, tidak di VM.
+name: Render Proyek
+
+"on":
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Nama folder proyek di projects/
+        type: string
+        required: true
+        default: bawaan-polyfork-demo10
+      dur:
+        description: Durasi render (detik)
+        type: string
+        required: true
+        default: "10"
+      mode:
+        description: "shot = 1 runner per shot dari manifest; chunk = potongan frame; auto = shot bila manifest ada"
+        type: choice
+        default: "auto"
+        options: ["auto", "shot", "chunk"]
+      chunks:
+        description: Jumlah potongan render paralel
+        type: choice
+        default: "4"
+        options: ["1", "2", "4", "8"]
+      page:
+        description: Halaman scene (kosong = projects/<project>/index.html)
+        type: string
+        required: false
+        default: ""
+
+# Token mulai dari nol; tiap job menyatakan izinnya sendiri.
+permissions: {}
+
+# Render proyek yang sama antre, tidak saling membatalkan di tengah jalan.
+concurrency:
+  group: render-proyek-${{ inputs.project }}
+  cancel-in-progress: false
+
+env:
+  PROJECT: ${{ inputs.project }}
+  DUR: ${{ inputs.dur }}
+  CHUNKS: ${{ inputs.chunks }}
+  PAGE_INPUT: ${{ inputs.page }}
+  MODE: ${{ inputs.mode }}
+  FPS: "30"
+
+jobs:
+  rencana:
+    name: Rencana potongan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      total_dur: ${{ steps.plan.outputs.total_dur }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Ambil bundel subset dari VPS
+        env:
+          VPS_RENDER_SSH_KEY: ${{ secrets.VPS_RENDER_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          case "$PROJECT" in ''|*[!a-zA-Z0-9_-]*) echo "Nama proyek tidak valid"; exit 1;; esac
+          [ -n "$VPS_RENDER_SSH_KEY" ] || { echo "STOP: secret VPS_RENDER_SSH_KEY kosong"; exit 1; }
+          mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_RENDER_SSH_KEY" > "$HOME/.ssh/render_key"; chmod 600 "$HOME/.ssh/render_key"
+          echo "16.178.28.136 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFJznO/cODd3y0d5H2mfG4sv8jQBqIYg0ys8xp+vCydj" > "$HOME/.ssh/known_hosts"
+          SSH="ssh -p 443 -i $HOME/.ssh/render_key -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=30 ubuntu@16.178.28.136"
+          EXPECTED=$($SSH "hash $PROJECT")
+          $SSH "ambil $PROJECT" > /tmp/bundel.tgz
+          GOT=$(sha256sum /tmp/bundel.tgz | awk '{print $1}')
+          [ "$GOT" = "$EXPECTED" ] || { echo "STOP: hash bundel beda got=$GOT expected=$EXPECTED"; exit 1; }
+          echo "bundel $PROJECT $(stat -c%s /tmp/bundel.tgz) byte sha256 $GOT OK"
+          tar -xzf /tmp/bundel.tgz
+          sha256sum -c SHA256SUMS --quiet && echo "hash per file bundel OK"
+          rm -f "$HOME/.ssh/render_key" /tmp/bundel.tgz
+
+      - name: Validasi input dan gerbang ACC
+        run: |
+          set -euo pipefail
+          case "$PROJECT" in
+            ''|*[!a-zA-Z0-9_-]*) echo "Nama proyek tidak valid: $PROJECT"; exit 1 ;;
+          esac
+          case "$DUR" in
+            ''|*[!0-9.]*) echo "Durasi harus angka: $DUR"; exit 1 ;;
+          esac
+          PAGE="${PAGE_INPUT:-projects/$PROJECT/scene.html}"; [ -f "$PAGE" ] || PAGE="projects/$PROJECT/index.html"
+          test -f "$PAGE" || { echo "$PAGE tidak ada di bundel VPS"; exit 1; }
+          if [ "$MODE" = "shot" ] && [ ! -f "projects/$PROJECT/shot_manifest.json" ]; then
+            echo "STOP: mode shot tapi shot_manifest.json tidak ada."; exit 1
+          fi
+          # Gerbang Otak Sutradara: proyek bermanifest wajib sudah ACC Hendra.
+          if [ -f "projects/$PROJECT/shot_manifest.json" ] && \
+             [ ! -f "projects/$PROJECT/ACC_APPROVED" ]; then
+            echo "STOP: shot_manifest.json ada tapi ACC_APPROVED belum ada."
+            echo "Render menunggu ACC Hendra atas contact sheet."
+            exit 1
+          fi
+          echo "Proyek $PROJECT, durasi ${DUR}s, $CHUNKS potongan"
+
+      - name: Hitung rencana render (per shot / per potongan)
+        id: plan
+        run: |
+          set -euo pipefail
+          python3 - <<'EOF'
+          import json, os
+          fps, mode = int(os.environ["FPS"]), os.environ["MODE"]
+          proj = os.environ["PROJECT"]
+          mpath = f"projects/{proj}/shot_manifest.json"
+          parts, total_dur = [], None
+          if mode in ("auto", "shot") and os.path.isfile(mpath):
+              m = json.load(open(mpath))
+              assert int(m.get("fps", fps)) == fps, "fps manifest beda dengan workflow"
+              shots = m["shots"]
+              assert shots, "manifest tanpa shots"
+              t_prev = 0.0
+              for i, sh in enumerate(shots):
+                  a, b = [float(x) for x in sh["time_range_sec"]]
+                  assert abs(a - t_prev) < 1e-6, f"shot {sh.get('shot_id')} tidak menyambung: mulai {a}, sebelumnya berakhir {t_prev}"
+                  assert b > a, f"shot {sh.get('shot_id')} durasi nol/negatif"
+                  start = round(a * fps); frames = round(b * fps) - start
+                  assert frames > 0
+                  parts.append({"i": i, "label": str(sh["shot_id"]),
+                                "start_frame": start, "frames": frames,
+                                "dur": round(frames / fps, 6)})
+                  t_prev = b
+              total_dur = float(m.get("duration_sec", t_prev))
+              assert abs(total_dur - t_prev) < 0.001, "duration_sec manifest beda dengan ujung shot terakhir"
+              print(f"mode shot: {len(parts)} shot, total {total_dur}s")
+          else:
+              dur, n = float(os.environ["DUR"]), int(os.environ["CHUNKS"])
+              total = round(dur * fps)
+              assert total >= n, "durasi terlalu pendek untuk jumlah potongan"
+              base, extra = divmod(total, n)
+              f0 = 0
+              for i in range(n):
+                  frames = base + (1 if i < extra else 0)
+                  parts.append({"i": i, "label": f"chunk{i}",
+                                "start_frame": f0, "frames": frames,
+                                "dur": round(frames / fps, 6)})
+                  f0 += frames
+              assert f0 == total
+              total_dur = dur
+              print(f"mode chunk: {n} potongan, total {total_dur}s")
+          print(parts)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"matrix={json.dumps({'include': parts})}\n")
+              fh.write(f"total_dur={total_dur}\n")
+          EOF
+
+      # Satu-satunya job yang mengunduh ffmpeg statis (BtbN via GitHub).
+      # Cache disimpan job ini saja; job paralel tidak ikut menulis cache.
+      - name: Cache ffmpeg statis BtbN
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/ffmpeg-cache/ff.tar.xz
+          key: ffmpeg-btbn-linux64-gpl-v1
+
+      - name: Siapkan ffmpeg statis untuk job lain
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/ffmpeg-cache"
+          if [ -f "$HOME/ffmpeg-cache/ff.tar.xz" ] && xz -t "$HOME/ffmpeg-cache/ff.tar.xz" 2>/dev/null; then
+            echo "ffmpeg statis dari cache: $(stat -c%s "$HOME/ffmpeg-cache/ff.tar.xz") byte"
+          else
+            echo "cache ffmpeg kosong/rusak, unduh BtbN sekali di job rencana"
+            ok=0
+            for i in 1 2 3; do
+              curl -fsSL --retry 2 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz -o "$HOME/ffmpeg-cache/ff.tar.xz" \
+                && [ "$(stat -c%s "$HOME/ffmpeg-cache/ff.tar.xz")" -gt 50000000 ] \
+                && xz -t "$HOME/ffmpeg-cache/ff.tar.xz" && { ok=1; break; }
+              echo "unduhan ffmpeg BtbN percobaan $i rusak/kecil, ulangi"; sleep 5
+            done
+            [ "$ok" = 1 ] || { echo "ffmpeg BtbN gagal diunduh valid 3x"; exit 1; }
+            echo "ffmpeg statis terunduh valid: $(stat -c%s "$HOME/ffmpeg-cache/ff.tar.xz") byte"
+          fi
+
+  render:
+    name: Render ${{ matrix.label }}
+    needs: rencana
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.rencana.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Ambil bundel subset dari VPS
+        env:
+          VPS_RENDER_SSH_KEY: ${{ secrets.VPS_RENDER_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          case "$PROJECT" in ''|*[!a-zA-Z0-9_-]*) echo "Nama proyek tidak valid"; exit 1;; esac
+          [ -n "$VPS_RENDER_SSH_KEY" ] || { echo "STOP: secret VPS_RENDER_SSH_KEY kosong"; exit 1; }
+          mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_RENDER_SSH_KEY" > "$HOME/.ssh/render_key"; chmod 600 "$HOME/.ssh/render_key"
+          echo "16.178.28.136 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFJznO/cODd3y0d5H2mfG4sv8jQBqIYg0ys8xp+vCydj" > "$HOME/.ssh/known_hosts"
+          SSH="ssh -p 443 -i $HOME/.ssh/render_key -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=30 ubuntu@16.178.28.136"
+          EXPECTED=$($SSH "hash $PROJECT")
+          $SSH "ambil $PROJECT" > /tmp/bundel.tgz
+          GOT=$(sha256sum /tmp/bundel.tgz | awk '{print $1}')
+          [ "$GOT" = "$EXPECTED" ] || { echo "STOP: hash bundel beda got=$GOT expected=$EXPECTED"; exit 1; }
+          echo "bundel $PROJECT $(stat -c%s /tmp/bundel.tgz) byte sha256 $GOT OK"
+          tar -xzf /tmp/bundel.tgz
+          sha256sum -c SHA256SUMS --quiet && echo "hash per file bundel OK"
+          rm -f "$HOME/.ssh/render_key" /tmp/bundel.tgz
+
+      # Runner ubuntu-latest sudah punya Node 22 + Google Chrome.
+      # Pakai Chrome bawaan (channel chrome), tanpa unduh Chromium Playwright
+      # dan tanpa apt install-deps.
+      - name: Cache npm
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.npm
+          key: render31-${{ runner.os }}-npm
+          restore-keys: |
+            render31-${{ runner.os }}-
+
+      - name: Restore cache ffmpeg statis (read-only)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/ffmpeg-cache/ff.tar.xz
+          key: ffmpeg-btbn-linux64-gpl-v1
+
+      - name: Siapkan ffmpeg dan dependensi minimal
+        run: |
+          set -euo pipefail
+          if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
+            echo "ffmpeg bawaan runner: $(ffmpeg -version | head -1)"
+          else
+            echo "ffmpeg bawaan tidak ada, pakai statis BtbN dari cache rencana"
+            mkdir -p "$HOME/ffmpeg-cache" "$HOME/ffmpeg-static"
+            if [ ! -f "$HOME/ffmpeg-cache/ff.tar.xz" ] || ! xz -t "$HOME/ffmpeg-cache/ff.tar.xz" 2>/dev/null; then
+              echo "cache kosong/rusak, fallback unduh BtbN ber-retry+validasi"
+              ok=0
+              for i in 1 2 3; do
+                curl -fsSL --retry 2 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz -o "$HOME/ffmpeg-cache/ff.tar.xz" \
+                  && [ "$(stat -c%s "$HOME/ffmpeg-cache/ff.tar.xz")" -gt 50000000 ] \
+                  && xz -t "$HOME/ffmpeg-cache/ff.tar.xz" && { ok=1; break; }
+                echo "unduhan ffmpeg BtbN percobaan $i rusak/kecil, ulangi"; sleep 5
+              done
+              [ "$ok" = 1 ] || { echo "ffmpeg BtbN gagal diunduh valid 3x"; exit 1; }
+            fi
+            tar -xJf "$HOME/ffmpeg-cache/ff.tar.xz" -C "$HOME/ffmpeg-static" \
+              --strip-components=2 --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
+            chmod +x "$HOME/ffmpeg-static/ffmpeg" "$HOME/ffmpeg-static/ffprobe"
+            echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
+            "$HOME/ffmpeg-static/ffmpeg" -version | head -1
+          fi
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.49.0 three@0.180.0 gsap@3.15.0 @pixiv/three-vrm@3.6.1 @pixiv/three-vrm-animation@3.6.1
+
+      - name: Render ${{ matrix.label }} (frame ${{ matrix.start_frame }} +${{ matrix.frames }})
+        env:
+          START_FRAME: ${{ matrix.start_frame }}
+          CHUNK_DUR: ${{ matrix.dur }}
+        run: |
+          set -euo pipefail
+          # capture.mjs belum kenal offset frame; patch di runner saja
+          # (pola yang sama dengan explainer-paralel.yml), repo tidak diubah.
+          python3 - <<'EOF'
+          p = "scripts/capture.mjs"; s = open(p).read()
+          old = "for(let f=0;f<FRAMES;f++)"
+          assert old in s and "START_FRAME" not in s
+          s = s.replace(old, "for(let f=STARTF;f<STARTF+FRAMES;f++)", 1)
+          anchor = "const OUT=process.env.OUT||engine;"
+          assert anchor in s
+          s = s.replace(anchor, anchor + "\nconst STARTF=Number(process.env.START_FRAME||0);", 1)
+          open(p, "w").write(s)
+          print("patch START_FRAME OK")
+          EOF
+          python3 - <<'PYEOF'
+          p="scripts/capture.mjs"; s=open(p).read()
+          FLAGS=("'--use-gl=angle','--use-angle=swiftshader-webgl',"
+                 "'--enable-unsafe-swiftshader','--ignore-gpu-blocklist',"
+                 "'--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage',"
+                 "'--disable-background-timer-throttling',"
+                 "'--disable-backgrounding-occluded-windows',"
+                 "'--disable-renderer-backgrounding','--disable-extensions','--mute-audio'")
+          if "chromium.launch({args:[" in s:
+              s=s.replace("chromium.launch({args:[", "chromium.launch({channel:'chrome',args:[", 1)
+          elif "chromium.launch()" in s:
+              s=s.replace("chromium.launch()", f"chromium.launch({{channel:'chrome',args:[{FLAGS}]}})", 1)
+          else:
+              raise SystemExit("pola chromium.launch tidak dikenal, patch dibatalkan")
+          assert "--use-angle=swiftshader-webgl" in s and "channel:'chrome'" in s
+          open(p,"w").write(s); print("patch channel chrome + flag SwiftShader OK")
+          PYEOF
+          node --check scripts/capture.mjs
+          PAGE="${PAGE_INPUT:-projects/$PROJECT/scene.html}"; [ -f "$PAGE" ] || PAGE="projects/$PROJECT/index.html"
+          PAGE="$PAGE" DUR="$CHUNK_DUR" OUT="chunk" node scripts/capture.mjs threejs
+          ffprobe -v error -show_entries stream=width,height,nb_frames,r_frame_rate \
+            -show_entries format=duration -of default=noprint_wrappers=1 out/chunk.mp4
+
+      - name: Upload potongan
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: render-part-${{ env.PROJECT }}-${{ matrix.i }}
+          path: out/chunk.mp4
+          retention-days: 3
+          if-no-files-found: error
+
+  gabung:
+    name: Gabung dan QC
+    needs: [rencana, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Ambil bundel subset dari VPS
+        env:
+          VPS_RENDER_SSH_KEY: ${{ secrets.VPS_RENDER_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          case "$PROJECT" in ''|*[!a-zA-Z0-9_-]*) echo "Nama proyek tidak valid"; exit 1;; esac
+          [ -n "$VPS_RENDER_SSH_KEY" ] || { echo "STOP: secret VPS_RENDER_SSH_KEY kosong"; exit 1; }
+          mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_RENDER_SSH_KEY" > "$HOME/.ssh/render_key"; chmod 600 "$HOME/.ssh/render_key"
+          echo "16.178.28.136 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFJznO/cODd3y0d5H2mfG4sv8jQBqIYg0ys8xp+vCydj" > "$HOME/.ssh/known_hosts"
+          SSH="ssh -p 443 -i $HOME/.ssh/render_key -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=30 ubuntu@16.178.28.136"
+          EXPECTED=$($SSH "hash $PROJECT")
+          $SSH "ambil $PROJECT" > /tmp/bundel.tgz
+          GOT=$(sha256sum /tmp/bundel.tgz | awk '{print $1}')
+          [ "$GOT" = "$EXPECTED" ] || { echo "STOP: hash bundel beda got=$GOT expected=$EXPECTED"; exit 1; }
+          echo "bundel $PROJECT $(stat -c%s /tmp/bundel.tgz) byte sha256 $GOT OK"
+          tar -xzf /tmp/bundel.tgz
+          sha256sum -c SHA256SUMS --quiet && echo "hash per file bundel OK"
+          rm -f "$HOME/.ssh/render_key" /tmp/bundel.tgz
+
+      - name: Restore cache ffmpeg statis (read-only)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/ffmpeg-cache/ff.tar.xz
+          key: ffmpeg-btbn-linux64-gpl-v1
+
+      - name: Siapkan ffmpeg
+        run: |
+          set -euo pipefail
+          if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
+            echo "ffmpeg bawaan runner: $(ffmpeg -version | head -1)"
+          else
+            echo "ffmpeg bawaan tidak ada, pakai statis BtbN dari cache rencana"
+            mkdir -p "$HOME/ffmpeg-cache" "$HOME/ffmpeg-static"
+            if [ ! -f "$HOME/ffmpeg-cache/ff.tar.xz" ] || ! xz -t "$HOME/ffmpeg-cache/ff.tar.xz" 2>/dev/null; then
+              echo "cache kosong/rusak, fallback unduh BtbN ber-retry+validasi"
+              ok=0
+              for i in 1 2 3; do
+                curl -fsSL --retry 2 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz -o "$HOME/ffmpeg-cache/ff.tar.xz" \
+                  && [ "$(stat -c%s "$HOME/ffmpeg-cache/ff.tar.xz")" -gt 50000000 ] \
+                  && xz -t "$HOME/ffmpeg-cache/ff.tar.xz" && { ok=1; break; }
+                echo "unduhan ffmpeg BtbN percobaan $i rusak/kecil, ulangi"; sleep 5
+              done
+              [ "$ok" = 1 ] || { echo "ffmpeg BtbN gagal diunduh valid 3x"; exit 1; }
+            fi
+            tar -xJf "$HOME/ffmpeg-cache/ff.tar.xz" -C "$HOME/ffmpeg-static" \
+              --strip-components=2 --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
+            chmod +x "$HOME/ffmpeg-static/ffmpeg" "$HOME/ffmpeg-static/ffprobe"
+            echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
+            "$HOME/ffmpeg-static/ffmpeg" -version | head -1
+          fi
+
+      - name: Unduh potongan
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: render-part-${{ env.PROJECT }}-*
+          path: chunks
+
+      - name: Sambung potongan dan tempel bed ambience
+        env:
+          TOTAL_DUR: ${{ needs.rencana.outputs.total_dur }}
+        run: |
+          set -euo pipefail
+          ls -R chunks
+          for d in $(ls chunks | sort -V); do
+            echo "file '$PWD/chunks/$d/chunk.mp4'" >> concat.txt
+          done
+          cat concat.txt
+          # Semua potongan dari capture.mjs berformat identik (libx264
+          # veryfast crf20 yuv420p 30fps 1080x1920, tanpa audio), jadi
+          # concat -c copy aman dan kelar hitungan detik.
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt \
+            -c copy -movflags +faststart silent.mp4
+          GOT=$(ffprobe -v error -show_entries format=duration -of csv=p=0 silent.mp4)
+          python3 -c "import sys; got=float(sys.argv[1]); exp=float(sys.argv[2]); assert abs(got-exp)<0.2, f'durasi gabungan {got} beda dari rencana {exp}'; print(f'durasi gabungan OK {got}s')" "$GOT" "$TOTAL_DUR"
+          # Bed ambience polos tanpa VO (target -28 s/d -34 LUFS, bukan -14).
+          # Script bed khusus proyek didahulukan (mis. Panen: angin+hujan+roda).
+          if [ -f "projects/$PROJECT/buat-audio.sh" ]; then
+            bash "projects/$PROJECT/buat-audio.sh" ambience.wav
+          else
+            python3 pipeline/sfx_ambience.py --cues shared/sfx-cues.json \
+              --duration "$TOTAL_DUR" -o ambience.wav
+          fi
+          ffmpeg -y -v error -i silent.mp4 -i ambience.wav \
+            -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 \
+            -shortest -movflags +faststart "$PROJECT.mp4"
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate \
+            -show_entries format=duration,size \
+            -of default=noprint_wrappers=1 "$PROJECT.mp4"
+          ffmpeg -i "$PROJECT.mp4" -af loudnorm=print_format=json \
+            -f null - 2>&1 | tail -15
+          ffmpeg -y -v error -i "$PROJECT.mp4" \
+            -vf "fps=1/2,scale=270:480,tile=5x2" -frames:v 1 \
+            "$PROJECT-kontak.png"
+          ls -la "$PROJECT.mp4" "$PROJECT-kontak.png"
+
+      - name: Upload hasil render
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: render-${{ env.PROJECT }}
+          path: |
+            ${{ env.PROJECT }}.mp4
+            ${{ env.PROJECT }}-kontak.png
+          retention-days: 14
+          if-no-files-found: error
