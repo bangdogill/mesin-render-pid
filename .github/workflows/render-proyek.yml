@@ -1,0 +1,243 @@
+# Render proyek Three.js mesin-render-pid di GitHub Actions (1080x1920, 30fps).
+# workflow_dispatch saja: tidak ada render tak sengaja dari push.
+# Paralel per potongan frame: tiap job matrix render rentang frame-nya
+# sendiri (scene seek waktu absolut via window.__seek), lalu digabung.
+# Aturan Hendra: render penuh hanya VPS Sydney/GitHub Actions, tidak di VM.
+name: Render Proyek
+
+"on":
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Nama folder proyek di projects/
+        type: string
+        required: true
+        default: bawaan-polyfork-demo10
+      dur:
+        description: Durasi render (detik)
+        type: string
+        required: true
+        default: "10"
+      chunks:
+        description: Jumlah potongan render paralel
+        type: choice
+        default: "4"
+        options: ["1", "2", "4", "8"]
+      page:
+        description: Halaman scene (kosong = projects/<project>/index.html)
+        type: string
+        required: false
+        default: ""
+
+# Token mulai dari nol; tiap job menyatakan izinnya sendiri.
+permissions: {}
+
+# Render proyek yang sama antre, tidak saling membatalkan di tengah jalan.
+concurrency:
+  group: render-proyek-${{ inputs.project }}
+  cancel-in-progress: false
+
+env:
+  PROJECT: ${{ inputs.project }}
+  DUR: ${{ inputs.dur }}
+  CHUNKS: ${{ inputs.chunks }}
+  PAGE_INPUT: ${{ inputs.page }}
+  FPS: "30"
+
+jobs:
+  rencana:
+    name: Rencana potongan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Validasi input dan gerbang ACC
+        run: |
+          set -euo pipefail
+          case "$PROJECT" in
+            ''|*[!a-zA-Z0-9_-]*) echo "Nama proyek tidak valid: $PROJECT"; exit 1 ;;
+          esac
+          case "$DUR" in
+            ''|*[!0-9.]*) echo "Durasi harus angka: $DUR"; exit 1 ;;
+          esac
+          test -f "projects/$PROJECT/index.html" || {
+            echo "projects/$PROJECT/index.html tidak ada di repo"; exit 1; }
+          # Gerbang Otak Sutradara: proyek bermanifest wajib sudah ACC Hendra.
+          if [ -f "projects/$PROJECT/shot_manifest.json" ] && \
+             [ ! -f "projects/$PROJECT/ACC_APPROVED" ]; then
+            echo "STOP: shot_manifest.json ada tapi ACC_APPROVED belum ada."
+            echo "Render menunggu ACC Hendra atas contact sheet."
+            exit 1
+          fi
+          echo "Proyek $PROJECT, durasi ${DUR}s, $CHUNKS potongan"
+
+      - name: Hitung potongan frame
+        id: plan
+        run: |
+          set -euo pipefail
+          python3 - <<'EOF'
+          import json, os
+          dur, fps, n = float(os.environ["DUR"]), int(os.environ["FPS"]), int(os.environ["CHUNKS"])
+          total = round(dur * fps)
+          assert total >= n, "durasi terlalu pendek untuk jumlah potongan"
+          base, extra = divmod(total, n)
+          chunks, f0 = [], 0
+          for i in range(n):
+              frames = base + (1 if i < extra else 0)
+              chunks.append({"i": i, "start_frame": f0, "frames": frames,
+                             "dur": round(frames / fps, 6)})
+              f0 += frames
+          assert f0 == total
+          print("total frame", total, chunks)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"matrix={json.dumps({'include': chunks})}\n")
+          EOF
+
+  render:
+    name: Render potongan ${{ matrix.i }}
+    needs: rencana
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.rencana.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      # Repo belum punya package-lock.json, jadi cache npm setup-node tidak
+      # bisa dipakai; cache manual keyed ke package.json.
+      - name: Cache npm dan Chromium Playwright
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/ms-playwright
+          key: render-${{ runner.os }}-${{ hashFiles('package.json') }}
+          restore-keys: |
+            render-${{ runner.os }}-
+
+      - name: Pasang FFmpeg dan font
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+
+      - name: Pasang dependensi dan Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npx playwright install-deps chromium
+          npx playwright install chromium
+
+      - name: Render potongan ${{ matrix.i }}
+        env:
+          START_FRAME: ${{ matrix.start_frame }}
+          CHUNK_DUR: ${{ matrix.dur }}
+        run: |
+          set -euo pipefail
+          # capture.mjs belum kenal offset frame; patch di runner saja
+          # (pola yang sama dengan explainer-paralel.yml), repo tidak diubah.
+          python3 - <<'EOF'
+          p = "scripts/capture.mjs"; s = open(p).read()
+          old = "for(let f=0;f<FRAMES;f++)"
+          assert old in s and "START_FRAME" not in s
+          s = s.replace(old, "for(let f=STARTF;f<STARTF+FRAMES;f++)", 1)
+          anchor = "const OUT=process.env.OUT||engine;"
+          assert anchor in s
+          s = s.replace(anchor, anchor + "\nconst STARTF=Number(process.env.START_FRAME||0);", 1)
+          open(p, "w").write(s)
+          print("patch START_FRAME OK")
+          EOF
+          node --check scripts/capture.mjs
+          PAGE="${PAGE_INPUT:-projects/$PROJECT/index.html}"
+          PAGE="$PAGE" DUR="$CHUNK_DUR" OUT="chunk" node scripts/capture.mjs threejs
+          ffprobe -v error -show_entries stream=width,height,nb_frames,r_frame_rate \
+            -show_entries format=duration -of default=noprint_wrappers=1 out/chunk.mp4
+
+      - name: Upload potongan
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: render-chunk-${{ env.PROJECT }}-${{ matrix.i }}
+          path: out/chunk.mp4
+          retention-days: 3
+          if-no-files-found: error
+
+  gabung:
+    name: Gabung dan QC
+    needs: [rencana, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Pasang FFmpeg
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Unduh potongan
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: render-chunk-${{ env.PROJECT }}-*
+          path: chunks
+
+      - name: Sambung potongan dan tempel bed ambience
+        run: |
+          set -euo pipefail
+          ls -R chunks
+          for d in $(ls chunks | sort -V); do
+            echo "file '$PWD/chunks/$d/chunk.mp4'" >> concat.txt
+          done
+          cat concat.txt
+          ffmpeg -y -v error -f concat -safe 0 -i concat.txt \
+            -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -r "$FPS" \
+            -movflags +faststart silent.mp4
+          # Bed ambience polos tanpa VO (target -28 s/d -34 LUFS, bukan -14).
+          python3 pipeline/sfx_ambience.py --cues shared/sfx-cues.json \
+            --duration "$DUR" -o ambience.wav
+          ffmpeg -y -v error -i silent.mp4 -i ambience.wav \
+            -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 \
+            -shortest -movflags +faststart "$PROJECT.mp4"
+          ffprobe -v error -show_entries stream=codec_type,width,height,r_frame_rate \
+            -show_entries format=duration,size \
+            -of default=noprint_wrappers=1 "$PROJECT.mp4"
+          ffmpeg -i "$PROJECT.mp4" -af loudnorm=print_format=json \
+            -f null - 2>&1 | tail -15
+          ffmpeg -y -v error -i "$PROJECT.mp4" \
+            -vf "fps=1/2,scale=270:480,tile=5x2" -frames:v 1 \
+            "$PROJECT-kontak.png"
+          ls -la "$PROJECT.mp4" "$PROJECT-kontak.png"
+
+      - name: Upload hasil render
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: render-${{ env.PROJECT }}
+          path: |
+            ${{ env.PROJECT }}.mp4
+            ${{ env.PROJECT }}-kontak.png
+          retention-days: 14
+          if-no-files-found: error
