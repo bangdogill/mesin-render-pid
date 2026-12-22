@@ -3,6 +3,9 @@
 # Paralel per potongan frame: tiap job matrix render rentang frame-nya
 # sendiri (scene seek waktu absolut via window.__seek), lalu digabung.
 # Aturan Hendra: render penuh hanya VPS Sydney/GitHub Actions, tidak di VM.
+# v2.1: flag SwiftShader wajib (run #3 gagal WebGL context loss tanpa flag),
+# ffmpeg bawaan runner diutamakan, unduhan statis hanya cadangan ber-retry+validasi,
+# cache ffmpeg dibuang (race antar job paralel merusak tar.xz di run #3).
 name: Render Proyek
 
 "on":
@@ -120,26 +123,33 @@ jobs:
       # Runner ubuntu-latest sudah punya Node 22 + Google Chrome.
       # Pakai Chrome bawaan (channel chrome), tanpa unduh Chromium Playwright
       # dan tanpa apt install-deps. ffmpeg statis di-cache antar-run.
-      - name: Cache npm dan ffmpeg statis
+      - name: Cache npm
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: |
-            ~/.npm
-            ~/ffmpeg-static
-          key: render2-${{ runner.os }}-ffmpeg71
+          path: ~/.npm
+          key: render21-${{ runner.os }}-npm
           restore-keys: |
-            render2-${{ runner.os }}-
+            render21-${{ runner.os }}-
 
-      - name: Siapkan ffmpeg statis dan dependensi minimal
+      - name: Siapkan ffmpeg dan dependensi minimal
         run: |
           set -euo pipefail
-          if [ ! -x "$HOME/ffmpeg-static/ffmpeg" ]; then
+          if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
+            echo "ffmpeg bawaan runner: $(ffmpeg -version | head -1)"
+          else
+            echo "ffmpeg bawaan tidak ada, unduh statis dengan retry+validasi"
+            ok=0
+            for i in 1 2 3; do
+              curl -fsSL --retry 2 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ff.tar.xz \
+                && [ "$(stat -c%s /tmp/ff.tar.xz)" -gt 10000000 ]                 && xz -t /tmp/ff.tar.xz && { ok=1; break; }
+              echo "unduhan ffmpeg percobaan $i rusak/kecil, ulangi"; sleep 5
+            done
+            [ "$ok" = 1 ] || { echo "ffmpeg statis gagal diunduh valid 3x"; exit 1; }
             mkdir -p "$HOME/ffmpeg-static"
-            curl -fsSL https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ff.tar.xz
             tar -xJf /tmp/ff.tar.xz -C "$HOME/ffmpeg-static" --strip-components=1
+            echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
+            "$HOME/ffmpeg-static/ffmpeg" -version | head -1
           fi
-          echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
-          "$HOME/ffmpeg-static/ffmpeg" -version | head -1
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.49.0 three@0.180.0 gsap@3.15.0
 
       - name: Render potongan ${{ matrix.i }}
@@ -163,9 +173,20 @@ jobs:
           EOF
           python3 - <<'PYEOF'
           p="scripts/capture.mjs"; s=open(p).read()
-          assert "chromium.launch()" in s
-          s=s.replace("chromium.launch()", "chromium.launch({channel:'chrome'})", 1)
-          open(p,"w").write(s); print("patch channel chrome OK")
+          FLAGS=("'--use-gl=angle','--use-angle=swiftshader-webgl',"
+                 "'--enable-unsafe-swiftshader','--ignore-gpu-blocklist',"
+                 "'--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage',"
+                 "'--disable-background-timer-throttling',"
+                 "'--disable-backgrounding-occluded-windows',"
+                 "'--disable-renderer-backgrounding','--disable-extensions','--mute-audio'")
+          if "chromium.launch({args:[" in s:
+              s=s.replace("chromium.launch({args:[", "chromium.launch({channel:'chrome',args:[", 1)
+          elif "chromium.launch()" in s:
+              s=s.replace("chromium.launch()", f"chromium.launch({{channel:'chrome',args:[{FLAGS}]}})", 1)
+          else:
+              raise SystemExit("pola chromium.launch tidak dikenal, patch dibatalkan")
+          assert "--use-angle=swiftshader-webgl" in s and "channel:'chrome'" in s
+          open(p,"w").write(s); print("patch channel chrome + flag SwiftShader OK")
           PYEOF
           node --check scripts/capture.mjs
           PAGE="${PAGE_INPUT:-projects/$PROJECT/index.html}"
@@ -194,23 +215,25 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Cache ffmpeg statis
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/ffmpeg-static
-          key: render2-${{ runner.os }}-ffmpeg71
-          restore-keys: |
-            render2-${{ runner.os }}-
-
-      - name: Siapkan ffmpeg statis
+      - name: Siapkan ffmpeg
         run: |
           set -euo pipefail
-          if [ ! -x "$HOME/ffmpeg-static/ffmpeg" ]; then
+          if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
+            echo "ffmpeg bawaan runner: $(ffmpeg -version | head -1)"
+          else
+            echo "ffmpeg bawaan tidak ada, unduh statis dengan retry+validasi"
+            ok=0
+            for i in 1 2 3; do
+              curl -fsSL --retry 2 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ff.tar.xz \
+                && [ "$(stat -c%s /tmp/ff.tar.xz)" -gt 10000000 ]                 && xz -t /tmp/ff.tar.xz && { ok=1; break; }
+              echo "unduhan ffmpeg percobaan $i rusak/kecil, ulangi"; sleep 5
+            done
+            [ "$ok" = 1 ] || { echo "ffmpeg statis gagal diunduh valid 3x"; exit 1; }
             mkdir -p "$HOME/ffmpeg-static"
-            curl -fsSL https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ff.tar.xz
             tar -xJf /tmp/ff.tar.xz -C "$HOME/ffmpeg-static" --strip-components=1
+            echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
+            "$HOME/ffmpeg-static/ffmpeg" -version | head -1
           fi
-          echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
 
       - name: Unduh potongan
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
