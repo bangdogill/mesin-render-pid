@@ -117,35 +117,30 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node 22
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22
-
-      # Repo belum punya package-lock.json, jadi cache npm setup-node tidak
-      # bisa dipakai; cache manual keyed ke package.json.
-      - name: Cache npm dan Chromium Playwright
+      # Runner ubuntu-latest sudah punya Node 22 + Google Chrome.
+      # Pakai Chrome bawaan (channel chrome), tanpa unduh Chromium Playwright
+      # dan tanpa apt install-deps. ffmpeg statis di-cache antar-run.
+      - name: Cache npm dan ffmpeg statis
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.npm
-            ~/.cache/ms-playwright
-          key: render-${{ runner.os }}-${{ hashFiles('package.json') }}
+            ~/ffmpeg-static
+          key: render2-${{ runner.os }}-ffmpeg71
           restore-keys: |
-            render-${{ runner.os }}-
+            render2-${{ runner.os }}-
 
-      - name: Pasang FFmpeg dan font
+      - name: Siapkan ffmpeg statis dan dependensi minimal
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-
-      - name: Pasang dependensi dan Chromium
-        run: |
-          set -euo pipefail
-          npm install --no-audit --no-fund
-          npx playwright install-deps chromium
-          npx playwright install chromium
+          if [ ! -x "$HOME/ffmpeg-static/ffmpeg" ]; then
+            mkdir -p "$HOME/ffmpeg-static"
+            curl -fsSL https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ff.tar.xz
+            tar -xJf /tmp/ff.tar.xz -C "$HOME/ffmpeg-static" --strip-components=1
+          fi
+          echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
+          "$HOME/ffmpeg-static/ffmpeg" -version | head -1
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.49.0 three@0.180.0 gsap@3.15.0
 
       - name: Render potongan ${{ matrix.i }}
         env:
@@ -166,6 +161,12 @@ jobs:
           open(p, "w").write(s)
           print("patch START_FRAME OK")
           EOF
+          python3 - <<'PYEOF'
+          p="scripts/capture.mjs"; s=open(p).read()
+          assert "chromium.launch()" in s
+          s=s.replace("chromium.launch()", "chromium.launch({channel:'chrome'})", 1)
+          open(p,"w").write(s); print("patch channel chrome OK")
+          PYEOF
           node --check scripts/capture.mjs
           PAGE="${PAGE_INPUT:-projects/$PROJECT/index.html}"
           PAGE="$PAGE" DUR="$CHUNK_DUR" OUT="chunk" node scripts/capture.mjs threejs
@@ -193,11 +194,23 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Pasang FFmpeg
+      - name: Cache ffmpeg statis
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/ffmpeg-static
+          key: render2-${{ runner.os }}-ffmpeg71
+          restore-keys: |
+            render2-${{ runner.os }}-
+
+      - name: Siapkan ffmpeg statis
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+          if [ ! -x "$HOME/ffmpeg-static/ffmpeg" ]; then
+            mkdir -p "$HOME/ffmpeg-static"
+            curl -fsSL https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o /tmp/ff.tar.xz
+            tar -xJf /tmp/ff.tar.xz -C "$HOME/ffmpeg-static" --strip-components=1
+          fi
+          echo "$HOME/ffmpeg-static" >> "$GITHUB_PATH"
 
       - name: Unduh potongan
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
