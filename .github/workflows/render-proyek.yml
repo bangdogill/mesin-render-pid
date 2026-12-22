@@ -1,14 +1,12 @@
 # Render proyek Three.js mesin-render-pid di GitHub Actions (1080x1920, 30fps).
 # workflow_dispatch saja: tidak ada render tak sengaja dari push.
-# Paralel per potongan frame: tiap job matrix render rentang frame-nya
-# sendiri (scene seek waktu absolut via window.__seek), lalu digabung.
+# v3.1: paralel PER SHOT dari shot_manifest.json (1 runner per shot, batas
+# potongan pas di cut, urutan gabung dari manifest) atau per potongan frame
+# bila manifest tidak ada. Scene seek waktu absolut via window.__seek.
+# Basis perbaikan v2.2 stabil (run dingin 3m29s, hangat 3m1s): flag
+# SwiftShader patch dua pola, ffmpeg BtbN sekali di job rencana + cache
+# read-only, tanpa apt, gerbang ACC, bed ambience -28..-34 LUFS.
 # Aturan Hendra: render penuh hanya VPS Sydney/GitHub Actions, tidak di VM.
-# v2.1: flag SwiftShader wajib (run #3 gagal WebGL context loss tanpa flag).
-# v2.2: ffmpeg tidak selalu ada di image runner (run #5 potongan 3 gagal,
-# unduhan johnvansickle 3x rusak). Sekarang hanya job rencana yang mengunduh
-# ffmpeg statis BtbN (GitHub) sekali + menyimpannya ke cache; job render dan
-# gabung restore cache read-only (tanpa balapan tulis) bila ffmpeg bawaan
-# tidak ada, dengan fallback unduh BtbN ber-retry+validasi bila cache kosong.
 name: Render Proyek
 
 "on":
@@ -24,6 +22,11 @@ name: Render Proyek
         type: string
         required: true
         default: "10"
+      mode:
+        description: "shot = 1 runner per shot dari manifest; chunk = potongan frame; auto = shot bila manifest ada"
+        type: choice
+        default: "auto"
+        options: ["auto", "shot", "chunk"]
       chunks:
         description: Jumlah potongan render paralel
         type: choice
@@ -48,6 +51,7 @@ env:
   DUR: ${{ inputs.dur }}
   CHUNKS: ${{ inputs.chunks }}
   PAGE_INPUT: ${{ inputs.page }}
+  MODE: ${{ inputs.mode }}
   FPS: "30"
 
 jobs:
@@ -59,6 +63,7 @@ jobs:
       contents: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      total_dur: ${{ steps.plan.outputs.total_dur }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -74,8 +79,11 @@ jobs:
           case "$DUR" in
             ''|*[!0-9.]*) echo "Durasi harus angka: $DUR"; exit 1 ;;
           esac
-          test -f "projects/$PROJECT/index.html" || {
-            echo "projects/$PROJECT/index.html tidak ada di repo"; exit 1; }
+          PAGE="${PAGE_INPUT:-projects/$PROJECT/index.html}"
+          test -f "$PAGE" || { echo "$PAGE tidak ada di repo"; exit 1; }
+          if [ "$MODE" = "shot" ] && [ ! -f "projects/$PROJECT/shot_manifest.json" ]; then
+            echo "STOP: mode shot tapi shot_manifest.json tidak ada."; exit 1
+          fi
           # Gerbang Otak Sutradara: proyek bermanifest wajib sudah ACC Hendra.
           if [ -f "projects/$PROJECT/shot_manifest.json" ] && \
              [ ! -f "projects/$PROJECT/ACC_APPROVED" ]; then
@@ -85,26 +93,54 @@ jobs:
           fi
           echo "Proyek $PROJECT, durasi ${DUR}s, $CHUNKS potongan"
 
-      - name: Hitung potongan frame
+      - name: Hitung rencana render (per shot / per potongan)
         id: plan
         run: |
           set -euo pipefail
           python3 - <<'EOF'
           import json, os
-          dur, fps, n = float(os.environ["DUR"]), int(os.environ["FPS"]), int(os.environ["CHUNKS"])
-          total = round(dur * fps)
-          assert total >= n, "durasi terlalu pendek untuk jumlah potongan"
-          base, extra = divmod(total, n)
-          chunks, f0 = [], 0
-          for i in range(n):
-              frames = base + (1 if i < extra else 0)
-              chunks.append({"i": i, "start_frame": f0, "frames": frames,
-                             "dur": round(frames / fps, 6)})
-              f0 += frames
-          assert f0 == total
-          print("total frame", total, chunks)
+          fps, mode = int(os.environ["FPS"]), os.environ["MODE"]
+          proj = os.environ["PROJECT"]
+          mpath = f"projects/{proj}/shot_manifest.json"
+          parts, total_dur = [], None
+          if mode in ("auto", "shot") and os.path.isfile(mpath):
+              m = json.load(open(mpath))
+              assert int(m.get("fps", fps)) == fps, "fps manifest beda dengan workflow"
+              shots = m["shots"]
+              assert shots, "manifest tanpa shots"
+              t_prev = 0.0
+              for i, sh in enumerate(shots):
+                  a, b = [float(x) for x in sh["time_range_sec"]]
+                  assert abs(a - t_prev) < 1e-6, f"shot {sh.get('shot_id')} tidak menyambung: mulai {a}, sebelumnya berakhir {t_prev}"
+                  assert b > a, f"shot {sh.get('shot_id')} durasi nol/negatif"
+                  start = round(a * fps); frames = round(b * fps) - start
+                  assert frames > 0
+                  parts.append({"i": i, "label": str(sh["shot_id"]),
+                                "start_frame": start, "frames": frames,
+                                "dur": round(frames / fps, 6)})
+                  t_prev = b
+              total_dur = float(m.get("duration_sec", t_prev))
+              assert abs(total_dur - t_prev) < 0.001, "duration_sec manifest beda dengan ujung shot terakhir"
+              print(f"mode shot: {len(parts)} shot, total {total_dur}s")
+          else:
+              dur, n = float(os.environ["DUR"]), int(os.environ["CHUNKS"])
+              total = round(dur * fps)
+              assert total >= n, "durasi terlalu pendek untuk jumlah potongan"
+              base, extra = divmod(total, n)
+              f0 = 0
+              for i in range(n):
+                  frames = base + (1 if i < extra else 0)
+                  parts.append({"i": i, "label": f"chunk{i}",
+                                "start_frame": f0, "frames": frames,
+                                "dur": round(frames / fps, 6)})
+                  f0 += frames
+              assert f0 == total
+              total_dur = dur
+              print(f"mode chunk: {n} potongan, total {total_dur}s")
+          print(parts)
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
-              fh.write(f"matrix={json.dumps({'include': chunks})}\n")
+              fh.write(f"matrix={json.dumps({'include': parts})}\n")
+              fh.write(f"total_dur={total_dur}\n")
           EOF
 
       # Satu-satunya job yang mengunduh ffmpeg statis (BtbN via GitHub).
@@ -135,7 +171,7 @@ jobs:
           fi
 
   render:
-    name: Render potongan ${{ matrix.i }}
+    name: Render ${{ matrix.label }}
     needs: rencana
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -152,14 +188,14 @@ jobs:
 
       # Runner ubuntu-latest sudah punya Node 22 + Google Chrome.
       # Pakai Chrome bawaan (channel chrome), tanpa unduh Chromium Playwright
-      # dan tanpa apt install-deps. ffmpeg statis di-cache antar-run.
+      # dan tanpa apt install-deps.
       - name: Cache npm
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.npm
-          key: render22-${{ runner.os }}-npm
+          key: render31-${{ runner.os }}-npm
           restore-keys: |
-            render22-${{ runner.os }}-
+            render31-${{ runner.os }}-
 
       - name: Restore cache ffmpeg statis (read-only)
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -194,7 +230,7 @@ jobs:
           fi
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.49.0 three@0.180.0 gsap@3.15.0
 
-      - name: Render potongan ${{ matrix.i }}
+      - name: Render ${{ matrix.label }} (frame ${{ matrix.start_frame }} +${{ matrix.frames }})
         env:
           START_FRAME: ${{ matrix.start_frame }}
           CHUNK_DUR: ${{ matrix.dur }}
@@ -239,7 +275,7 @@ jobs:
       - name: Upload potongan
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: render-chunk-${{ env.PROJECT }}-${{ matrix.i }}
+          name: render-part-${{ env.PROJECT }}-${{ matrix.i }}
           path: out/chunk.mp4
           retention-days: 3
           if-no-files-found: error
@@ -292,10 +328,12 @@ jobs:
       - name: Unduh potongan
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: render-chunk-${{ env.PROJECT }}-*
+          pattern: render-part-${{ env.PROJECT }}-*
           path: chunks
 
       - name: Sambung potongan dan tempel bed ambience
+        env:
+          TOTAL_DUR: ${{ needs.rencana.outputs.total_dur }}
         run: |
           set -euo pipefail
           ls -R chunks
@@ -303,12 +341,21 @@ jobs:
             echo "file '$PWD/chunks/$d/chunk.mp4'" >> concat.txt
           done
           cat concat.txt
+          # Semua potongan dari capture.mjs berformat identik (libx264
+          # veryfast crf20 yuv420p 30fps 1080x1920, tanpa audio), jadi
+          # concat -c copy aman dan kelar hitungan detik.
           ffmpeg -y -v error -f concat -safe 0 -i concat.txt \
-            -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -r "$FPS" \
-            -movflags +faststart silent.mp4
+            -c copy -movflags +faststart silent.mp4
+          GOT=$(ffprobe -v error -show_entries format=duration -of csv=p=0 silent.mp4)
+          python3 -c "import sys; got=float(sys.argv[1]); exp=float(sys.argv[2]); assert abs(got-exp)<0.2, f'durasi gabungan {got} beda dari rencana {exp}'; print(f'durasi gabungan OK {got}s')" "$GOT" "$TOTAL_DUR"
           # Bed ambience polos tanpa VO (target -28 s/d -34 LUFS, bukan -14).
-          python3 pipeline/sfx_ambience.py --cues shared/sfx-cues.json \
-            --duration "$DUR" -o ambience.wav
+          # Script bed khusus proyek didahulukan (mis. Panen: angin+hujan+roda).
+          if [ -f "projects/$PROJECT/buat-audio.sh" ]; then
+            bash "projects/$PROJECT/buat-audio.sh" ambience.wav
+          else
+            python3 pipeline/sfx_ambience.py --cues shared/sfx-cues.json \
+              --duration "$TOTAL_DUR" -o ambience.wav
+          fi
           ffmpeg -y -v error -i silent.mp4 -i ambience.wav \
             -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 \
             -shortest -movflags +faststart "$PROJECT.mp4"
