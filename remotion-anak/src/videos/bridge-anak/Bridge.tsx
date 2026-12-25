@@ -79,7 +79,7 @@ const Inner: React.FC<{ id: number; kit: Kit }> = ({ id, kit }) => {
       grain: fxLog("grain", new GrainEffect({ amount: 0.025, cellPx: 1.5 })), // film grain, OFF by default (inputProps post.grain): the reference measures no grain and it quadruples the file size
     };
   }, [camera, scene]);
-  useEffect(() => () => fx.ink.dispose(), [fx]);
+  useEffect(() => () => { (fx.ink as { dispose?: () => void }).dispose?.(); }, [fx]);
   const post = useMemo(() => (
     <EffectComposer multisampling={4}>
       {on.ink ? <primitive object={fx.ink} dispose={null} /> : null}
