@@ -31,7 +31,9 @@ jobs:
       - working-directory: remotion-anak
         run: node render.mjs ${{ matrix.seg.a }} ${{ matrix.seg.b }} out/seg${{ matrix.seg.n }}.mp4
       - uses: actions/upload-artifact@v4
-        with: { name: seg${{ matrix.seg.n }}, path: remotion-anak/out/seg${{ matrix.seg.n }}.mp4 }
+        with:
+          name: "seg${{ matrix.seg.n }}"
+          path: "remotion-anak/out/seg${{ matrix.seg.n }}.mp4"
   gabung:
     needs: seg
     runs-on: ubuntu-latest
