@@ -1,0 +1,77 @@
+name: Render Ferryman Koin
+# Ferryman Who Counted Coins Twice — 12 segmen = 12 shot berurutan, total 1781 frame
+# = 59,37 dtk @30fps (VO CosyVoice terukur 58,46 + delay 0,3 + ekor 0,6; rentang proporsional).
+# Push = mode TES saja (seg12 payoff kerumunan+koin, terberat). Render penuh: mode=full.
+on:
+  push:
+    paths: ["remotion-ferryman/**", ".github/workflows/render-ferryman-koin.yml"]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "tes = seg12 saja (payoff terberat); full = 12 segmen + gabung"
+        type: choice
+        options: [tes, full]
+        default: tes
+permissions: { contents: write }
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$MODE" = "full" ]; then
+            echo 'matrix=[{"n":"01","a":0,"b":161},{"n":"02","a":162,"b":290},{"n":"03","a":291,"b":420},{"n":"04","a":421,"b":549},{"n":"05","a":550,"b":679},{"n":"06","a":680,"b":841},{"n":"07","a":842,"b":1003},{"n":"08","a":1004,"b":1116},{"n":"09","a":1117,"b":1230},{"n":"10","a":1231,"b":1359},{"n":"11","a":1360,"b":1553},{"n":"12","a":1554,"b":1780}]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'matrix=[{"n":"12","a":1554,"b":1780}]' >> "$GITHUB_OUTPUT"
+          fi
+  seg:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        seg: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0
+      - working-directory: remotion-ferryman
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - working-directory: remotion-ferryman
+        run: node render.mjs ${{ matrix.seg.a }} ${{ matrix.seg.b }} out/seg${{ matrix.seg.n }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: "seg${{ matrix.seg.n }}"
+          path: "remotion-ferryman/out/seg${{ matrix.seg.n }}.mp4"
+  gabung:
+    needs: seg
+    if: ${{ inputs.mode == 'full' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: segs }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12; do echo "file '$PWD/segs/seg$i/seg$i.mp4'"; done > list.txt
+          ffmpeg -y -f concat -safe 0 -i list.txt -c copy ferryman-visual.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 ferryman-visual.mp4
+          ls -la ferryman-visual.mp4; sha256sum ferryman-visual.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: ferryman-visual, path: ferryman-visual.mp4 }
+      - name: Commit hasil ke branch render-output-ferryman
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git checkout --orphan render-output-ferryman
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f ferryman-visual.mp4
+          git commit -m "render ferryman visual"
+          git push -f origin render-output-ferryman
