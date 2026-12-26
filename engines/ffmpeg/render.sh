@@ -55,5 +55,5 @@ if ! /tmp/venv-whisper/bin/pip install -q --prefer-binary \
 fi
 echo "::notice title=ffmpeg-engine::pip requirements beres, mulai finish whisper"
 PYTHON=/tmp/venv-whisper/bin/python WHISPER=1 BURN=1 \
-  bash pipeline/finish.sh out/ffmpeg.mp4
+  ALLOW_DEMO_VO=1 bash pipeline/finish.sh out/ffmpeg.mp4
 echo "OK out/ffmpeg.mp4"
