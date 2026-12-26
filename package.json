@@ -5,9 +5,9 @@
   "description": "Satu sistem render GitHub Actions: Three.js, HyperFrames, Remotion, GSAP, FFmpeg",
   "scripts": {
     "render:threejs": "bash scripts/render-threejs.sh",
-    "render:gsap": "node scripts/capture.mjs gsap && bash pipeline/finish.sh out/gsap.mp4",
-    "render:hyperframes": "mkdir -p out && cd engines/hyperframes && npx hyperframes render -o ../../out/hyperframes.mp4 && cd ../.. && bash pipeline/finish.sh out/hyperframes.mp4",
-    "render:remotion": "npx remotion render engines/remotion/src/index.ts MesinRender out/remotion.mp4 --overwrite && bash pipeline/finish.sh out/remotion.mp4",
+    "render:gsap": "node scripts/capture.mjs gsap && ALLOW_DEMO_VO=1 bash pipeline/finish.sh out/gsap.mp4",
+    "render:hyperframes": "mkdir -p out && cd engines/hyperframes && npx hyperframes render -o ../../out/hyperframes.mp4 && cd ../.. && ALLOW_DEMO_VO=1 bash pipeline/finish.sh out/hyperframes.mp4",
+    "render:remotion": "npx remotion render engines/remotion/src/index.ts MesinRender out/remotion.mp4 --overwrite && ALLOW_DEMO_VO=1 bash pipeline/finish.sh out/remotion.mp4",
     "render:ffmpeg": "bash engines/ffmpeg/render.sh"
   },
   "dependencies": {

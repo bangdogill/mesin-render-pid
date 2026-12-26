@@ -14,5 +14,5 @@ if [ -f projects/active.json ]; then
     -c:v copy -c:a aac -b:a 192k -ar 48000 -shortest "out/$OUT.final.mp4"
   mv "out/$OUT.final.mp4" "out/$OUT.mp4"
 else
-  node scripts/capture.mjs threejs && bash pipeline/finish.sh out/threejs.mp4
+  node scripts/capture.mjs threejs && ALLOW_DEMO_VO=1 bash pipeline/finish.sh out/threejs.mp4
 fi
