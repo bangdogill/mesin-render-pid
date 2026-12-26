@@ -1,3 +1,4 @@
+# Render final hanya manual, terikat SHA yang disetujui.
 name: Render mesin
 
 on:
@@ -8,36 +9,92 @@ on:
         type: choice
         default: all
         options: [all, threejs, hyperframes, remotion, gsap, ffmpeg]
-  push:
-    branches: [main]
+      commit_sha:
+        description: SHA 40 karakter yang akan dirender
+        type: string
+        required: true
+      approval_commit_sha:
+        description: SHA pada approval Hendra (wajib identik dengan commit_sha)
+        type: string
+        required: true
+      project_id:
+        description: ID proyek PVI (mis. PVI-0001)
+        type: string
+        required: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: render-mesin-${{ inputs.project_id }}
+  cancel-in-progress: false
+
 jobs:
-  pilih:
+  gate:
+    name: Approval gate (SHA)
+    # Approval Hendra cukup 1x di chat PVI, terikat SHA di bawah.
+    # Tidak ada approval tambahan di GitHub; render paralel bebas jalan.
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       engines: ${{ steps.p.outputs.engines }}
+      sha: ${{ steps.v.outputs.sha }}
     steps:
-      - id: p
+      - name: Verifikasi approval terikat SHA
+        id: v
+        env:
+          COMMIT_SHA: ${{ inputs.commit_sha }}
+          APPROVAL_SHA: ${{ inputs.approval_commit_sha }}
+          PROJECT_ID: ${{ inputs.project_id }}
         run: |
-          if [ "${{ inputs.engine }}" = "all" ] || [ -z "${{ inputs.engine }}" ]; then
-            echo 'engines=["threejs","hyperframes","remotion","gsap","ffmpeg"]' >> "$GITHUB_OUTPUT"
-          else
-            echo 'engines=["${{ inputs.engine }}"]' >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          for v in "$COMMIT_SHA" "$APPROVAL_SHA"; do
+            if ! printf '%s' "$v" | grep -Eq '^[0-9a-f]{40}$'; then
+              echo "::error::SHA harus 40 karakter hex lowercase"; exit 1
+            fi
+          done
+          if [ "$COMMIT_SHA" != "$APPROVAL_SHA" ]; then
+            echo "::error::SUPERSEDED: approval_commit_sha != commit_sha"; exit 1
           fi
+          if ! printf '%s' "$PROJECT_ID" | grep -Eq '^PVI-[0-9]{4,}$'; then
+            echo "::error::project_id harus format PVI-0001"; exit 1
+          fi
+          echo "sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
+          echo "Gate lolos: $PROJECT_ID @ $COMMIT_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Tentukan mesin
+        id: p
+        env:
+          ENGINE: ${{ inputs.engine }}
+        run: |
+          set -euo pipefail
+          case "$ENGINE" in
+            all) echo 'engines=["threejs","hyperframes","remotion","gsap","ffmpeg"]' >> "$GITHUB_OUTPUT" ;;
+            threejs|hyperframes|remotion|gsap|ffmpeg) echo "engines=[\"$ENGINE\"]" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::engine tidak dikenal"; exit 1 ;;
+          esac
 
   render:
-    needs: pilih
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        engine: ${{ fromJSON(needs.pilih.outputs.engines) }}
+        engine: ${{ fromJSON(needs.gate.outputs.engines) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+      - name: Verifikasi checkout = SHA disetujui
+        env:
+          EXPECTED_SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          ACTUAL="$(git rev-parse HEAD)"
+          if [ "$ACTUAL" != "$EXPECTED_SHA" ]; then
+            echo "::error::Checkout $ACTUAL != approved $EXPECTED_SHA"; exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -55,7 +112,7 @@ jobs:
         run: ffprobe -v error -show_entries stream=codec_type,width,height -show_entries format=duration,size -of default=noprint_wrappers=1 out/${{ matrix.engine }}.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: video-${{ matrix.engine }}
+          name: video-${{ matrix.engine }}-${{ needs.gate.outputs.sha }}
           path: out/${{ matrix.engine }}.mp4
           retention-days: 14
           if-no-files-found: error
