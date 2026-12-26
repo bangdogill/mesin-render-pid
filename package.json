@@ -11,13 +11,16 @@
     "render:ffmpeg": "bash engines/ffmpeg/render.sh"
   },
   "dependencies": {
-    "three": "^0.180.0",
-    "gsap": "^3.15.0",
-    "playwright": "^1.49.0",
-    "hyperframes": "^0.10.44",
+    "three": "0.180.0",
+    "gsap": "3.15.0",
+    "playwright": "1.49.0",
+    "hyperframes": "0.10.44",
     "remotion": "4.0.550",
     "@remotion/cli": "4.0.550",
     "react": "19.3.1",
     "react-dom": "19.3.1"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
