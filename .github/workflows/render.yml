@@ -32,11 +32,8 @@ concurrency:
 jobs:
   gate:
     name: Approval gate (SHA)
-    # Environment di job gate tunggal ini: Hendra approve 1x per video final,
-    # lalu semua job render paralel jalan tanpa approval lagi.
-    # WAJIB dikonfigurasi manual di Settings > Environments:
-    # environment "production-render" dengan Required reviewer = Hendra.
-    environment: production-render
+    # Approval Hendra cukup 1x di chat PVI, terikat SHA di bawah.
+    # Tidak ada approval tambahan di GitHub; render paralel bebas jalan.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
