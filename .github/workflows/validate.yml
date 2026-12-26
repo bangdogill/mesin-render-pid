@@ -1,0 +1,52 @@
+# Validasi PR tanpa render: sintaks + instalasi deterministik.
+# Render final tetap hanya lewat render.yml setelah approval chat.
+name: validate
+
+"on":
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalasi deterministik dari lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Cek sintaks JavaScript
+        run: |
+          node --check scripts/capture.mjs
+          node --check shared/overlay.js
+          node --check engines/hyperframes/overlay.js
+      - name: Cek sintaks shell
+        run: |
+          for f in $(git ls-files '*.sh'); do bash -n "$f"; done
+      - name: Cek sintaks Python
+        run: python3 -m compileall -q pipeline
+      - name: Cek JSON dan YAML
+        run: |
+          python3 - <<'PY'
+          import json, glob
+          for f in glob.glob('**/*.json', recursive=True):
+              if 'node_modules' in f: continue
+              json.load(open(f)); print('JSON OK', f)
+          PY
+          ruby -ryaml -e "Dir['.github/workflows/*.yml'].each { |f| YAML.load_file(f); puts 'YAML OK ' + f }"
+      - name: Overlay HyperFrames tidak boleh drift dari shared
+        run: |
+          diff shared/overlay.css engines/hyperframes/overlay.css
+          diff shared/overlay.js engines/hyperframes/overlay.js
