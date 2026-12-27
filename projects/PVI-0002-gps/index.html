@@ -72,7 +72,7 @@
             <line x1="250" y1="640" x2="250" y2="565" stroke="#123a5e" stroke-width="12"/>
             <line id="handSat" x1="250" y1="640" x2="320" y2="640" stroke="#ef476f" stroke-width="10"/>
           </g>
-          <text x="250" y="830" font-size="44" fill="#fff" text-anchor="middle">jam satelit</text>
+          <text x="250" y="830" font-size="44" fill="#fff" text-anchor="middle">satellite clock</text>
           <rect x="450" y="1250" width="180" height="350" rx="32" fill="#e8f0f8"/>
           <rect x="470" y="1295" width="140" height="260" rx="12" fill="#123a5e"/>
           <g id="clockHp">
@@ -80,17 +80,17 @@
             <line x1="830" y1="1400" x2="830" y2="1325" stroke="#123a5e" stroke-width="12"/>
             <line id="handHp" x1="830" y1="1400" x2="900" y2="1400" stroke="#ef476f" stroke-width="10"/>
           </g>
-          <text x="830" y="1590" font-size="44" fill="#fff" text-anchor="middle">jam HP</text>
+          <text x="830" y="1590" font-size="44" fill="#fff" text-anchor="middle">phone clock</text>
         </svg>
       </div>
 
-      <!-- Adegan 4 (17-22s): waktu x cahaya = jarak -->
+      <!-- Adegan 4 (17-22s): waktu x cahaya = distance -->
       <div id="s4" class="clip scene" data-start="17" data-duration="5" data-track-index="0">
         <div class="label" style="top:640px;font-size:96px">
-          <span class="formula">waktu</span> <span class="formula">×</span>
-          <span class="formula">kecepatan</span> <span class="formula">cahaya</span>
+          <span class="formula">time</span> <span class="formula">×</span>
+          <span class="formula">speed</span> <span class="formula">of light</span>
         </div>
-        <div class="label formula" style="top:900px;font-size:150px;color:#ffd23f">= jarak</div>
+        <div class="label formula" style="top:900px;font-size:150px;color:#ffd23f">= distance</div>
         <svg viewBox="0 0 1080 1920">
           <line id="distLine" x1="140" y1="1250" x2="940" y2="1250" stroke="#06d6a0" stroke-width="12"/>
           <circle cx="140" cy="1250" r="24" fill="#ffd166"/><circle cx="940" cy="1250" r="24" fill="#ef476f"/>
@@ -110,9 +110,9 @@
           <circle id="dotB" cx="540" cy="640" r="26" fill="#fff" opacity="0"/>
           <circle id="dotFinal" cx="540" cy="1010" r="40" fill="#ef476f" opacity="0"/>
         </svg>
-        <div id="cap5a" class="label" style="top:1400px;font-size:64px;opacity:0">satu satelit: satu lingkaran</div>
-        <div id="cap5b" class="label" style="top:1400px;font-size:64px;opacity:0">dua satelit: dua titik</div>
-        <div id="cap5c" class="label" style="top:1400px;font-size:64px;opacity:0">tiga satelit: satu titik pasti</div>
+        <div id="cap5a" class="label" style="top:1400px;font-size:64px;opacity:0">one satellite: one circle</div>
+        <div id="cap5b" class="label" style="top:1400px;font-size:64px;opacity:0">two satellites: two points</div>
+        <div id="cap5c" class="label" style="top:1400px;font-size:64px;opacity:0">three satellites: one exact point</div>
       </div>
 
       <!-- Adegan 6 (31-36s): satelit keempat koreksi jam -->
@@ -126,7 +126,7 @@
             <line x1="540" y1="1250" x2="540" y2="1120" stroke="#123a5e" stroke-width="16"/>
             <line id="handFix" x1="540" y1="1250" x2="660" y2="1250" stroke="#ef476f" stroke-width="14"/>
           </g>
-          <text id="okText" x="540" y="1600" font-size="72" font-weight="700" fill="#06d6a0" text-anchor="middle" opacity="0">jam terkoreksi ✓</text>
+          <text id="okText" x="540" y="1600" font-size="72" font-weight="700" fill="#06d6a0" text-anchor="middle" opacity="0">clock corrected ✓</text>
         </svg>
       </div>
 
@@ -144,7 +144,7 @@
             <circle cx="540" cy="838" r="48" fill="#fff"/>
           </g>
         </svg>
-        <div class="label" style="top:1520px;font-size:64px">posisimu, dihitung dari waktu</div>
+        <div class="label" style="top:1520px;font-size:64px">your position, calculated from time</div>
       </div>
     </div>
 
@@ -152,13 +152,13 @@
       // Timing subtitle SEMENTARA: kata dibagi proporsional per adegan.
       // Saat produksi, timing final diganti hasil TTS/Whisper dari VO asli.
       const SCENES = [
-        [0, 5, "HP-mu tahu kamu di mana, padahal tidak ada yang melihatmu. Gimana caranya?"],
-        [5, 11, "Di atas sana, satelit GPS terus-menerus mengirim sinyal berisi waktu yang sangat tepat."],
-        [11, 17, "HP-mu menerima sinyal itu, lalu mengukur berapa lama sinyalnya sampai."],
-        [17, 22, "Karena sinyal bergerak secepat cahaya, lama perjalanan itu langsung jadi jarak."],
-        [22, 31, "Satu satelit: kamu ada di suatu titik pada lingkaran ini. Dua satelit: tinggal dua titik. Tiga satelit: satu titik pasti."],
-        [31, 36, "Satelit keempat dipakai mengoreksi jam HP-mu, supaya hitungannya tidak meleset."],
-        [36, 40, "Jadi GPS bukan melacakmu. HP-mulah yang menghitung posisinya sendiri, dari waktu."]
+        [0, 5, "Your phone knows where you are, even though nobody is watching you. How?"],
+        [5, 11, "High above you, GPS satellites constantly broadcast signals carrying extremely precise time."],
+        [11, 17, "Your phone receives those signals and measures how long each one took to arrive."],
+        [17, 22, "Since the signals travel at the speed of light, that travel time becomes a distance."],
+        [22, 31, "One satellite puts you somewhere on this circle. Two leave just two points. Three give one exact point."],
+        [31, 36, "A fourth satellite corrects your phone's clock, so the math stays accurate."],
+        [36, 40, "So GPS does not track you. Your phone calculates its own position, from time."]
       ];
       const words = [];
       for (const [start, end, text] of SCENES) {
@@ -231,8 +231,8 @@
       tl.fromTo("#ringFinal", { scale: 0.4, transformOrigin: "540px 940px", opacity: 1 },
         { scale: 3.2, opacity: 0, duration: 1.4, ease: "power2.out" }, 37.1);
 
-      __overlay({ parent: document.getElementById("root"), kicker: "TEKNOLOGI",
-        title: "Bagaimana GPS tahu posisimu?", badge: "GPS", credit: "", words });
+      __overlay({ parent: document.getElementById("root"), kicker: "TECHNOLOGY",
+        title: "How does GPS know where you are?", badge: "GPS", credit: "", words });
       // Subtitle digerakkan timeline (seek HyperFrames menekan callback):
       const subEl = document.getElementById("subtitle"); subEl.innerHTML = "";
       for (let i = 0; i < words.length; i += 3) {
