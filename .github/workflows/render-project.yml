@@ -102,16 +102,29 @@ jobs:
           [ -s ~/vo-kokoro/kokoro-v1.0.onnx ] || curl -fL "$base/kokoro-v1.0.onnx" -o ~/vo-kokoro/kokoro-v1.0.onnx
           [ -s ~/vo-kokoro/voices-v1.0.bin ] || curl -fL "$base/voices-v1.0.bin" -o ~/vo-kokoro/voices-v1.0.bin
       - name: Pasang dependensi Python
-        run: pip install kokoro-onnx soundfile && pip install -r pipeline/requirements.txt
-      - name: Render PVI-0002 GPS
+        run: pip install kokoro-onnx soundfile numpy && pip install -r pipeline/requirements.txt
+      - name: Tentukan proyek
+        id: proj
+        env:
+          PROJECT_ID: ${{ inputs.project_id }}
+        run: |
+          set -euo pipefail
+          case "$PROJECT_ID" in
+            PVI-0002) DIR=projects/PVI-0002-gps; OUT=out/PVI-0002-gps.mp4 ;;
+            PVI-0003) DIR=projects/PVI-0003-warship-bedah; OUT=out/PVI-0003-warship-bedah.mp4 ;;
+            *) echo "::error::project_id tidak dikenal: $PROJECT_ID"; exit 1 ;;
+          esac
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "out=$OUT" >> "$GITHUB_OUTPUT"
+      - name: Render proyek
         env:
           PYTHON: python
-        run: bash projects/PVI-0002-gps/render.sh
+        run: bash "${{ steps.proj.outputs.dir }}/render.sh"
       - name: Cek hasil
-        run: ffprobe -v error -show_entries stream=codec_type,width,height -show_entries format=duration,size -of default=noprint_wrappers=1 out/PVI-0002-gps.mp4
+        run: ffprobe -v error -show_entries stream=codec_type,width,height -show_entries format=duration,size -of default=noprint_wrappers=1 "${{ steps.proj.outputs.out }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: video-${{ needs.gate.outputs.project_id }}-${{ needs.gate.outputs.sha }}
-          path: out/PVI-0002-gps.mp4
+          path: ${{ steps.proj.outputs.out }}
           retention-days: 14
           if-no-files-found: error
