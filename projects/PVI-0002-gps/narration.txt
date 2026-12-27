@@ -1,7 +1,7 @@
-HP-mu tahu kamu di mana, padahal tidak ada yang melihatmu. Gimana caranya?
-Di atas sana, satelit GPS terus-menerus mengirim sinyal berisi waktu yang sangat tepat.
-HP-mu menerima sinyal itu, lalu mengukur berapa lama sinyalnya sampai.
-Karena sinyal bergerak secepat cahaya, lama perjalanan itu langsung jadi jarak.
-Satu satelit: kamu ada di suatu titik pada lingkaran ini. Dua satelit: tinggal dua titik. Tiga satelit: satu titik pasti.
-Satelit keempat dipakai mengoreksi jam HP-mu, supaya hitungannya tidak meleset.
-Jadi GPS bukan melacakmu. HP-mulah yang menghitung posisinya sendiri, dari waktu.
+Your phone knows where you are, even though nobody is watching you. How?
+High above you, GPS satellites constantly broadcast signals carrying extremely precise time.
+Your phone receives those signals and measures how long each one took to arrive.
+Since the signals travel at the speed of light, that travel time becomes a distance.
+One satellite puts you somewhere on this circle. Two leave just two points. Three give one exact point.
+A fourth satellite corrects your phone's clock, so the math stays accurate.
+So GPS does not track you. Your phone calculates its own position, from time.

@@ -1,0 +1,30 @@
+[
+  {
+    "speaker": "narrator",
+    "text": "Your phone knows where you are, even though nobody is watching you. How?"
+  },
+  {
+    "speaker": "narrator",
+    "text": "High above you, GPS satellites constantly broadcast signals carrying extremely precise time."
+  },
+  {
+    "speaker": "narrator",
+    "text": "Your phone receives those signals and measures how long each one took to arrive."
+  },
+  {
+    "speaker": "narrator",
+    "text": "Since the signals travel at the speed of light, that travel time becomes a distance."
+  },
+  {
+    "speaker": "narrator",
+    "text": "One satellite puts you somewhere on this circle. Two leave just two points. Three give one exact point."
+  },
+  {
+    "speaker": "narrator",
+    "text": "A fourth satellite corrects your phone's clock, so the math stays accurate."
+  },
+  {
+    "speaker": "narrator",
+    "text": "So GPS does not track you. Your phone calculates its own position, from time."
+  }
+]
