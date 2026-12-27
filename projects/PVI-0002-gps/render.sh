@@ -12,6 +12,8 @@ if [ ! -s "$KOKORO_HOME/kokoro-v1.0.onnx" ] || [ ! -s "$KOKORO_HOME/voices-v1.0.
   exit 2
 fi
 mkdir -p out
+# HyperFrames hanya melayani folder proyek: salin aset terkunci ke proyek
+cp engines/hyperframes/gsap.min.js shared/overlay.css shared/overlay.js projects/PVI-0002-gps/
 KOKORO_HOME="$KOKORO_HOME" "$PYTHON" pipeline/vo_tts.py \
   --lines projects/PVI-0002-gps/lines.json \
   -o out/vo.wav --words-out out/words-tts.json

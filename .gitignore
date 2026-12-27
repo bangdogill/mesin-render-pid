@@ -1,3 +1,6 @@
 node_modules/
 out/
 *.mp4
+projects/PVI-0002-gps/gsap.min.js
+projects/PVI-0002-gps/overlay.css
+projects/PVI-0002-gps/overlay.js
