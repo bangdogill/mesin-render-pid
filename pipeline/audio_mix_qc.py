@@ -94,7 +94,7 @@ def correct_loudness(out):
     kompresor dulu menurunkan crest factor baru volume, lalu ukur lagi.
     Tanpa alimiter: auto-level bawaannya menggeser loudness lagi.
     """
-    for _ in range(4):
+    for _ in range(10):
         d = measure(out)
         i, tp = float(d["input_i"]), float(d["input_tp"])
         diff = TARGET_I - i
@@ -106,8 +106,12 @@ def correct_loudness(out):
             # di sini mengayunkan LUFS jauh (run #12: -16,42 gagal).
             af = f"volume={-2.0 - tp:.2f}dB"
         elif tp > -2.0 or diff > -2.0 - tp:
-            af = ("acompressor=threshold=-16dB:ratio=4:attack=5:"
-                  f"release=150,volume={diff:.2f}dB")
+            # Kompresor lembut + gain sebagian: kompresor penuh
+            # menggeser LUFS balik sehingga koreksi tidak konvergen
+            # di sebagian versi ffmpeg runner (run #65: berhenti
+            # di -17,78 LUFS setelah 4 iterasi).
+            af = ("acompressor=threshold=-12dB:ratio=2:attack=5:"
+                  f"release=150,volume={diff * 0.7:.2f}dB")
         else:
             af = f"volume={diff:.2f}dB"
         tmp = out + ".corr.wav"
