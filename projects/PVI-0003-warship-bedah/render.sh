@@ -24,6 +24,13 @@ cp node_modules/three/build/three.module.js node_modules/three/build/three.core.
   "$PROJ/vendor/three/"
 cp node_modules/three/examples/jsm/environments/RoomEnvironment.js \
   "$PROJ/vendor/three/addons/environments/"
+# Subtitle karaoke: faster-whisper (pin) untuk timing per kata.
+# Model base dari cache Hugging Face workflow. Gagal pasang/transkripsi
+# tidak menggagalkan render: build.py fallback timing proporsional.
+if ! "$PYTHON" -c "import faster_whisper" 2>/dev/null; then
+  "$PYTHON" -m pip install -q "faster-whisper==1.2.1" \
+    || echo "::warning::faster-whisper gagal dipasang; subtitle fallback proporsional"
+fi
 # VO + timing + index.html + trek sfx
 KOKORO_HOME="$KOKORO_HOME" "$PYTHON" "$PROJ/build.py"
 (cd "$PROJ" && npx hyperframes render -o ../../out/PVI-0003-warship-bedah-silent.mp4)
