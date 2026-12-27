@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="../../engines/hyperframes/gsap.min.js"></script>
+    <link rel="stylesheet" href="../../shared/overlay.css" />
+    <script src="../../shared/overlay.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0b1026; }
+      #root { width: 100%; height: 100%; position: relative; font-family: sans-serif; }
+      .clip { position: absolute; }
+      .scene { inset: 0; opacity: 0; }
+      svg { position: absolute; inset: 0; }
+      .label { color: #fff; font-weight: 700; text-align: center; width: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="40"
+         data-width="1080" data-height="1920">
+
+      <!-- Adegan 1 (0-5s): HP + pin + tanda tanya -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="5" data-track-index="0">
+        <svg viewBox="0 0 1080 1920">
+          <rect x="0" y="1450" width="1080" height="470" fill="#1b2a4a"/>
+          <g fill="#24365e">
+            <rect x="40" y="1150" width="150" height="300"/><rect x="220" y="1050" width="180" height="400"/>
+            <rect x="700" y="1080" width="170" height="370"/><rect x="900" y="1180" width="140" height="270"/>
+          </g>
+          <g id="phone">
+            <rect x="440" y="780" width="200" height="400" rx="36" fill="#e8f0f8"/>
+            <rect x="462" y="830" width="156" height="300" rx="14" fill="#123a5e"/>
+            <circle cx="540" cy="1155" r="12" fill="#123a5e"/>
+          </g>
+          <g id="pin1">
+            <path d="M540 560 C470 560 430 620 430 680 C430 770 540 860 540 860 C540 860 650 770 650 680 C650 620 610 560 540 560Z" fill="#ef476f"/>
+            <circle cx="540" cy="682" r="42" fill="#fff"/>
+          </g>
+          <text id="qmark" x="770" y="620" font-size="240" font-weight="700" fill="#ffd23f">?</text>
+        </svg>
+      </div>
+
+      <!-- Adegan 2 (5-11s): bumi + 4 satelit -->
+      <div id="s2" class="clip scene" data-start="5" data-duration="6" data-track-index="0">
+        <svg viewBox="0 0 1080 1920">
+          <circle cx="540" cy="2350" r="950" fill="#14532d"/>
+          <circle cx="540" cy="2350" r="950" fill="none" stroke="#06d6a0" stroke-width="6"/>
+          <g class="sat" id="sat1"><rect x="120" y="380" width="90" height="60" rx="10" fill="#ffd166"/><rect x="40" y="395" width="70" height="30" fill="#4cc9f0"/><rect x="220" y="395" width="70" height="30" fill="#4cc9f0"/></g>
+          <g class="sat" id="sat2"><rect x="370" y="260" width="90" height="60" rx="10" fill="#ffd166"/><rect x="290" y="275" width="70" height="30" fill="#4cc9f0"/><rect x="470" y="275" width="70" height="30" fill="#4cc9f0"/></g>
+          <g class="sat" id="sat3"><rect x="620" y="260" width="90" height="60" rx="10" fill="#ffd166"/><rect x="540" y="275" width="70" height="30" fill="#4cc9f0"/><rect x="720" y="275" width="70" height="30" fill="#4cc9f0"/></g>
+          <g class="sat" id="sat4"><rect x="870" y="380" width="90" height="60" rx="10" fill="#ffd166"/><rect x="790" y="395" width="70" height="30" fill="#4cc9f0"/><rect x="970" y="395" width="70" height="30" fill="#4cc9f0"/></g>
+          <g stroke="#ffd23f" stroke-width="5" fill="none" opacity="0.8">
+            <path class="wave" d="M165 480 Q540 900 540 1400"/>
+            <path class="wave" d="M415 360 Q520 900 540 1400"/>
+            <path class="wave" d="M665 360 Q560 900 540 1400"/>
+            <path class="wave" d="M915 480 Q540 900 540 1400"/>
+          </g>
+          <circle cx="540" cy="1400" r="26" fill="#ef476f"/>
+        </svg>
+      </div>
+
+      <!-- Adegan 3 (11-17s): sinyal + dua jam -->
+      <div id="s3" class="clip scene" data-start="11" data-duration="6" data-track-index="0">
+        <svg viewBox="0 0 1080 1920">
+          <g><rect x="445" y="330" width="190" height="120" rx="16" fill="#ffd166"/>
+             <rect x="320" y="365" width="110" height="50" fill="#4cc9f0"/><rect x="650" y="365" width="110" height="50" fill="#4cc9f0"/></g>
+          <line id="signal" x1="540" y1="470" x2="540" y2="1250" stroke="#ffd23f" stroke-width="10" stroke-dasharray="28 22"/>
+          <circle id="pulse" cx="540" cy="470" r="30" fill="#ffd23f"/>
+          <g id="clockSat">
+            <circle cx="250" cy="640" r="110" fill="#e8f0f8"/>
+            <line x1="250" y1="640" x2="250" y2="565" stroke="#123a5e" stroke-width="12"/>
+            <line id="handSat" x1="250" y1="640" x2="320" y2="640" stroke="#ef476f" stroke-width="10"/>
+          </g>
+          <text x="250" y="830" font-size="44" fill="#fff" text-anchor="middle">jam satelit</text>
+          <rect x="450" y="1250" width="180" height="350" rx="32" fill="#e8f0f8"/>
+          <rect x="470" y="1295" width="140" height="260" rx="12" fill="#123a5e"/>
+          <g id="clockHp">
+            <circle cx="830" cy="1400" r="110" fill="#e8f0f8"/>
+            <line x1="830" y1="1400" x2="830" y2="1325" stroke="#123a5e" stroke-width="12"/>
+            <line id="handHp" x1="830" y1="1400" x2="900" y2="1400" stroke="#ef476f" stroke-width="10"/>
+          </g>
+          <text x="830" y="1590" font-size="44" fill="#fff" text-anchor="middle">jam HP</text>
+        </svg>
+      </div>
+
+      <!-- Adegan 4 (17-22s): waktu x cahaya = jarak -->
+      <div id="s4" class="clip scene" data-start="17" data-duration="5" data-track-index="0">
+        <div class="label" style="top:640px;font-size:96px">
+          <span class="formula">waktu</span> <span class="formula">×</span>
+          <span class="formula">kecepatan</span> <span class="formula">cahaya</span>
+        </div>
+        <div class="label formula" style="top:900px;font-size:150px;color:#ffd23f">= jarak</div>
+        <svg viewBox="0 0 1080 1920">
+          <line id="distLine" x1="140" y1="1250" x2="940" y2="1250" stroke="#06d6a0" stroke-width="12"/>
+          <circle cx="140" cy="1250" r="24" fill="#ffd166"/><circle cx="940" cy="1250" r="24" fill="#ef476f"/>
+        </svg>
+      </div>
+
+      <!-- Adegan 5 (22-31s): tiga lingkaran berpotongan -->
+      <div id="s5" class="clip scene" data-start="22" data-duration="9" data-track-index="0">
+        <svg viewBox="0 0 1080 1920">
+          <circle id="ring1" cx="240" cy="520" r="620" fill="none" stroke="#4cc9f0" stroke-width="8"/>
+          <circle id="ring2" cx="840" cy="520" r="620" fill="none" stroke="#06d6a0" stroke-width="8"/>
+          <circle id="ring3" cx="540" cy="330" r="760" fill="none" stroke="#ffd166" stroke-width="8"/>
+          <circle cx="240" cy="520" r="30" fill="#4cc9f0"/>
+          <circle cx="840" cy="520" r="30" fill="#06d6a0"/>
+          <circle cx="540" cy="330" r="30" fill="#ffd166"/>
+          <circle id="dotA" cx="540" cy="1010" r="26" fill="#fff" opacity="0"/>
+          <circle id="dotB" cx="540" cy="640" r="26" fill="#fff" opacity="0"/>
+          <circle id="dotFinal" cx="540" cy="1010" r="40" fill="#ef476f" opacity="0"/>
+        </svg>
+        <div id="cap5a" class="label" style="top:1400px;font-size:64px;opacity:0">satu satelit: satu lingkaran</div>
+        <div id="cap5b" class="label" style="top:1400px;font-size:64px;opacity:0">dua satelit: dua titik</div>
+        <div id="cap5c" class="label" style="top:1400px;font-size:64px;opacity:0">tiga satelit: satu titik pasti</div>
+      </div>
+
+      <!-- Adegan 6 (31-36s): satelit keempat koreksi jam -->
+      <div id="s6" class="clip scene" data-start="31" data-duration="5" data-track-index="0">
+        <svg viewBox="0 0 1080 1920">
+          <g id="sat4b"><rect x="445" y="380" width="190" height="120" rx="16" fill="#ffd166"/>
+            <rect x="320" y="415" width="110" height="50" fill="#4cc9f0"/><rect x="650" y="415" width="110" height="50" fill="#4cc9f0"/></g>
+          <line x1="540" y1="520" x2="540" y2="1050" stroke="#ffd23f" stroke-width="8" stroke-dasharray="24 20"/>
+          <g id="clockFix">
+            <circle cx="540" cy="1250" r="190" fill="#e8f0f8"/>
+            <line x1="540" y1="1250" x2="540" y2="1120" stroke="#123a5e" stroke-width="16"/>
+            <line id="handFix" x1="540" y1="1250" x2="660" y2="1250" stroke="#ef476f" stroke-width="14"/>
+          </g>
+          <text id="okText" x="540" y="1600" font-size="72" font-weight="700" fill="#06d6a0" text-anchor="middle" opacity="0">jam terkoreksi ✓</text>
+        </svg>
+      </div>
+
+      <!-- Adegan 7 (36-40s): pin di peta -->
+      <div id="s7" class="clip scene" data-start="36" data-duration="4" data-track-index="0">
+        <svg viewBox="0 0 1080 1920">
+          <rect x="90" y="420" width="900" height="1000" rx="40" fill="#14532d"/>
+          <g stroke="#e8f0f8" stroke-width="26" opacity="0.75">
+            <path d="M90 760 H990"/><path d="M90 1120 H990"/>
+            <path d="M360 420 V1420"/><path d="M720 420 V1420"/>
+          </g>
+          <circle id="ringFinal" cx="540" cy="940" r="60" fill="none" stroke="#ffd23f" stroke-width="10" opacity="0"/>
+          <g id="pinFinal">
+            <path d="M540 700 C460 700 415 765 415 835 C415 935 540 1040 540 1040 C540 1040 665 935 665 835 C665 765 620 700 540 700Z" fill="#ef476f"/>
+            <circle cx="540" cy="838" r="48" fill="#fff"/>
+          </g>
+        </svg>
+        <div class="label" style="top:1520px;font-size:64px">posisimu, dihitung dari waktu</div>
+      </div>
+    </div>
+
+    <script>
+      // Timing subtitle SEMENTARA: kata dibagi proporsional per adegan.
+      // Saat produksi, timing final diganti hasil TTS/Whisper dari VO asli.
+      const SCENES = [
+        [0, 5, "HP-mu tahu kamu di mana, padahal tidak ada yang melihatmu. Gimana caranya?"],
+        [5, 11, "Di atas sana, satelit GPS terus-menerus mengirim sinyal berisi waktu yang sangat tepat."],
+        [11, 17, "HP-mu menerima sinyal itu, lalu mengukur berapa lama sinyalnya sampai."],
+        [17, 22, "Karena sinyal bergerak secepat cahaya, lama perjalanan itu langsung jadi jarak."],
+        [22, 31, "Satu satelit: kamu ada di suatu titik pada lingkaran ini. Dua satelit: tinggal dua titik. Tiga satelit: satu titik pasti."],
+        [31, 36, "Satelit keempat dipakai mengoreksi jam HP-mu, supaya hitungannya tidak meleset."],
+        [36, 40, "Jadi GPS bukan melacakmu. HP-mulah yang menghitung posisinya sendiri, dari waktu."]
+      ];
+      const words = [];
+      for (const [start, end, text] of SCENES) {
+        const ws = text.split(/\s+/), step = (end - start) / ws.length;
+        ws.forEach((w, i) => words.push({
+          word: w, start: +(start + i * step).toFixed(3),
+          end: +(start + (i + 1) * step).toFixed(3)
+        }));
+      }
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // Perpindahan adegan
+      const bounds = [[0,5],[5,11],[11,17],[17,22],[22,31],[31,36],[36,40]];
+      bounds.forEach(([a, b], i) => {
+        tl.fromTo("#s" + (i + 1), { opacity: 0 }, { opacity: 1, duration: 0.01 }, a);
+        if (b < 40) tl.to("#s" + (i + 1), { opacity: 0, duration: 0.01 }, b);
+      });
+
+      // S1: pin pulse + tanda tanya
+      tl.fromTo("#pin1", { scale: 0.6, transformOrigin: "540px 860px" },
+        { scale: 1, duration: 0.6, ease: "back.out(2)" }, 0.3);
+      tl.to("#pin1", { scale: 1.12, transformOrigin: "540px 860px", duration: 0.5, yoyo: true, repeat: 5 }, 1);
+      tl.fromTo("#qmark", { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: 0.5 }, 1.6);
+
+      // S2: satelit muncul berurutan + gelombang
+      [1,2,3,4].forEach((n, i) => {
+        tl.fromTo("#sat" + n, { opacity: 0, y: -50 }, { opacity: 1, y: 0, duration: 0.5 }, 5.4 + i * 0.9);
+      });
+      tl.fromTo(".wave", { opacity: 0 }, { opacity: 0.8, duration: 0.8, stagger: 0.4 }, 8.6);
+
+      // S3: pulsa sinyal turun, jarum jam berputar
+      tl.fromTo("#pulse", { attr: { cy: 470 }, opacity: 1 },
+        { attr: { cy: 1250 }, duration: 2.2, ease: "none" }, 12);
+      tl.fromTo("#handSat", { rotation: 0, svgOrigin: "250 640" },
+        { rotation: 360, svgOrigin: "250 640", duration: 4, ease: "none" }, 11.5);
+      tl.fromTo("#handHp", { rotation: 0, svgOrigin: "830 1400" },
+        { rotation: 360, svgOrigin: "830 1400", duration: 4, ease: "none" }, 12.5);
+
+      // S4: rumus masuk per kata + garis jarak
+      tl.fromTo(".formula", { opacity: 0, y: 40 },
+        { opacity: 1, y: 0, duration: 0.4, stagger: 0.45 }, 17.3);
+      tl.fromTo("#distLine", { scaleX: 0, transformOrigin: "140px 1250px" },
+        { scaleX: 1, duration: 1.2, ease: "power2.out" }, 19.6);
+
+      // S5: lingkaran membesar bergantian, titik menyempit
+      tl.fromTo("#ring1", { scale: 0.05, transformOrigin: "240px 520px", opacity: 0 },
+        { scale: 1, opacity: 1, duration: 1.6, ease: "power2.out" }, 22.4);
+      tl.to("#cap5a", { opacity: 1, duration: 0.01 }, 22.4); tl.to("#cap5a", { opacity: 0, duration: 0.01 }, 26.6);
+      tl.fromTo("#ring2", { scale: 0.05, transformOrigin: "840px 520px", opacity: 0 },
+        { scale: 1, opacity: 1, duration: 1.6, ease: "power2.out" }, 25.2);
+      tl.to(["#dotA", "#dotB"], { opacity: 1, duration: 0.3 }, 26.6);
+      tl.to("#cap5b", { opacity: 1, duration: 0.01 }, 26.6); tl.to("#cap5b", { opacity: 0, duration: 0.01 }, 29.2);
+      tl.fromTo("#ring3", { scale: 0.05, transformOrigin: "540px 330px", opacity: 0 },
+        { scale: 1, opacity: 1, duration: 1.6, ease: "power2.out" }, 27.8);
+      tl.to("#dotB", { opacity: 0, duration: 0.3 }, 29.2);
+      tl.to("#dotFinal", { opacity: 1, duration: 0.3 }, 29.2);
+      tl.to("#cap5c", { opacity: 1, duration: 0.01 }, 29.2);
+
+      // S6: satelit keempat menyala, jarum jam terkoreksi
+      tl.fromTo("#sat4b", { opacity: 0.25 }, { opacity: 1, duration: 0.6 }, 31.4);
+      tl.fromTo("#handFix", { rotation: -70, svgOrigin: "540 1250" },
+        { rotation: 0, svgOrigin: "540 1250", duration: 1.4, ease: "elastic.out(1, 0.5)" }, 32.6);
+      tl.to("#okText", { opacity: 1, duration: 0.4 }, 34.2);
+
+      // S7: pin jatuh + ring menyebar
+      tl.fromTo("#pinFinal", { y: -420, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.7, ease: "bounce.out" }, 36.4);
+      tl.fromTo("#ringFinal", { scale: 0.4, transformOrigin: "540px 940px", opacity: 1 },
+        { scale: 3.2, opacity: 0, duration: 1.4, ease: "power2.out" }, 37.1);
+
+      __overlay({ parent: document.getElementById("root"), kicker: "TEKNOLOGI",
+        title: "Bagaimana GPS tahu posisimu?", badge: "GPS", credit: "", words });
+      // Subtitle digerakkan timeline (seek HyperFrames menekan callback):
+      const subEl = document.getElementById("subtitle"); subEl.innerHTML = "";
+      for (let i = 0; i < words.length; i += 3) {
+        const g = words.slice(i, i + 3);
+        const div = document.createElement("div"); div.style.opacity = "0";
+        g.forEach((w, j) => {
+          const sp = document.createElement("span"); sp.textContent = w.word;
+          div.appendChild(sp);
+          if (j < g.length - 1) div.appendChild(document.createTextNode(" "));
+          tl.fromTo(sp, { color: "#e8f0f8" }, { color: "#ffd23f", duration: 0.01 }, w.start);
+          tl.to(sp, { color: "#e8f0f8", duration: 0.01 }, w.end);
+        });
+        subEl.appendChild(div);
+        tl.fromTo(div, { opacity: 0 }, { opacity: 1, duration: 0.01 }, g[0].start);
+        tl.to(div, { opacity: 0, duration: 0.01 }, Math.min(39.99, g[g.length - 1].end + 0.15));
+      }
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
