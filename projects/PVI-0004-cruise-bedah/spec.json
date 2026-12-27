@@ -1,0 +1,573 @@
+{
+ "title": "Cruise Ship",
+ "subtitle": "Bedah + exploded + cutaway",
+ "template": "template.html",
+ "labels": [
+  [
+   "Sun deck & water park",
+   ""
+  ],
+  [
+   "Navigation bridge",
+   ""
+  ],
+  [
+   "Grand theater",
+   ""
+  ],
+  [
+   "Central atrium",
+   ""
+  ],
+  [
+   "Luxury cabins",
+   ""
+  ],
+  [
+   "Main dining room",
+   ""
+  ],
+  [
+   "Crew quarters",
+   ""
+  ],
+  [
+   "Galley & provisions",
+   ""
+  ],
+  [
+   "Engine room",
+   ""
+  ],
+  [
+   "Stabilizers",
+   ""
+  ],
+  [
+   "Azipod propulsion",
+   ""
+  ]
+ ],
+ "accent": "#FF6B1A",
+ "segments": [
+  {
+   "start": 0.45,
+   "end": 5.014,
+   "part": -1
+  },
+  {
+   "start": 5.014,
+   "end": 9.578,
+   "part": -1
+  },
+  {
+   "start": 9.577,
+   "end": 14.141,
+   "part": 0
+  },
+  {
+   "start": 14.141,
+   "end": 18.705,
+   "part": 1
+  },
+  {
+   "start": 18.705,
+   "end": 23.661,
+   "part": 2
+  },
+  {
+   "start": 23.661,
+   "end": 29.751,
+   "part": -1
+  }
+ ],
+ "captions": [
+  {
+   "start": 0.45,
+   "end": 2.19,
+   "words": [
+    {
+     "w": "This",
+     "start": 0.45,
+     "end": 0.798
+    },
+    {
+     "w": "floating",
+     "start": 0.798,
+     "end": 1.424
+    },
+    {
+     "w": "city",
+     "start": 1.424,
+     "end": 1.772
+    },
+    {
+     "w": "comes",
+     "start": 1.772,
+     "end": 2.19
+    }
+   ]
+  },
+  {
+   "start": 2.19,
+   "end": 3.651,
+   "words": [
+    {
+     "w": "apart,",
+     "start": 2.19,
+     "end": 2.677
+    },
+    {
+     "w": "deck",
+     "start": 2.677,
+     "end": 3.024
+    },
+    {
+     "w": "by",
+     "start": 3.024,
+     "end": 3.233
+    },
+    {
+     "w": "deck,",
+     "start": 3.233,
+     "end": 3.651
+    }
+   ]
+  },
+  {
+   "start": 3.651,
+   "end": 4.964,
+   "words": [
+    {
+     "w": "layer",
+     "start": 3.651,
+     "end": 4.068
+    },
+    {
+     "w": "by",
+     "start": 4.068,
+     "end": 4.277
+    },
+    {
+     "w": "layer.",
+     "start": 4.277,
+     "end": 4.764
+    }
+   ]
+  },
+  {
+   "start": 5.014,
+   "end": 6.53,
+   "words": [
+    {
+     "w": "A",
+     "start": 5.014,
+     "end": 5.131
+    },
+    {
+     "w": "typical",
+     "start": 5.131,
+     "end": 5.597
+    },
+    {
+     "w": "giant",
+     "start": 5.597,
+     "end": 5.947
+    },
+    {
+     "w": "stretches",
+     "start": 5.947,
+     "end": 6.53
+    }
+   ]
+  },
+  {
+   "start": 6.53,
+   "end": 8.162,
+   "words": [
+    {
+     "w": "about",
+     "start": 6.53,
+     "end": 6.88
+    },
+    {
+     "w": "three",
+     "start": 6.88,
+     "end": 7.229
+    },
+    {
+     "w": "hundred",
+     "start": 7.229,
+     "end": 7.696
+    },
+    {
+     "w": "metres,",
+     "start": 7.696,
+     "end": 8.162
+    }
+   ]
+  },
+  {
+   "start": 8.162,
+   "end": 9.528,
+   "words": [
+    {
+     "w": "taller",
+     "start": 8.162,
+     "end": 8.57
+    },
+    {
+     "w": "than",
+     "start": 8.57,
+     "end": 8.862
+    },
+    {
+     "w": "towers.",
+     "start": 8.862,
+     "end": 9.328
+    }
+   ]
+  },
+  {
+   "start": 9.577,
+   "end": 11.103,
+   "words": [
+    {
+     "w": "Every",
+     "start": 9.577,
+     "end": 9.975
+    },
+    {
+     "w": "deck",
+     "start": 9.975,
+     "end": 10.307
+    },
+    {
+     "w": "lifts",
+     "start": 10.307,
+     "end": 10.705
+    },
+    {
+     "w": "away:",
+     "start": 10.705,
+     "end": 11.103
+    }
+   ]
+  },
+  {
+   "start": 11.103,
+   "end": 12.564,
+   "words": [
+    {
+     "w": "sun",
+     "start": 11.103,
+     "end": 11.369
+    },
+    {
+     "w": "deck,",
+     "start": 11.369,
+     "end": 11.767
+    },
+    {
+     "w": "water",
+     "start": 11.767,
+     "end": 12.165
+    },
+    {
+     "w": "park,",
+     "start": 12.165,
+     "end": 12.564
+    }
+   ]
+  },
+  {
+   "start": 12.564,
+   "end": 14.091,
+   "words": [
+    {
+     "w": "cabin",
+     "start": 12.564,
+     "end": 12.962
+    },
+    {
+     "w": "blocks,",
+     "start": 12.962,
+     "end": 13.493
+    },
+    {
+     "w": "hull.",
+     "start": 13.493,
+     "end": 13.891
+    }
+   ]
+  },
+  {
+   "start": 14.141,
+   "end": 15.493,
+   "words": [
+    {
+     "w": "Inside",
+     "start": 14.141,
+     "end": 14.592
+    },
+    {
+     "w": "hides",
+     "start": 14.592,
+     "end": 14.978
+    },
+    {
+     "w": "a",
+     "start": 14.978,
+     "end": 15.107
+    },
+    {
+     "w": "grand",
+     "start": 15.107,
+     "end": 15.493
+    }
+   ]
+  },
+  {
+   "start": 15.493,
+   "end": 17.232,
+   "words": [
+    {
+     "w": "theater,",
+     "start": 15.493,
+     "end": 16.073
+    },
+    {
+     "w": "a",
+     "start": 16.073,
+     "end": 16.201
+    },
+    {
+     "w": "central",
+     "start": 16.201,
+     "end": 16.717
+    },
+    {
+     "w": "atrium,",
+     "start": 16.717,
+     "end": 17.232
+    }
+   ]
+  },
+  {
+   "start": 17.232,
+   "end": 18.655,
+   "words": [
+    {
+     "w": "and",
+     "start": 17.232,
+     "end": 17.489
+    },
+    {
+     "w": "luxury",
+     "start": 17.489,
+     "end": 17.94
+    },
+    {
+     "w": "cabins.",
+     "start": 17.94,
+     "end": 18.455
+    }
+   ]
+  },
+  {
+   "start": 18.705,
+   "end": 20.254,
+   "words": [
+    {
+     "w": "Below",
+     "start": 18.705,
+     "end": 19.062
+    },
+    {
+     "w": "them:",
+     "start": 19.062,
+     "end": 19.42
+    },
+    {
+     "w": "dining",
+     "start": 19.42,
+     "end": 19.837
+    },
+    {
+     "w": "rooms,",
+     "start": 19.837,
+     "end": 20.254
+    }
+   ]
+  },
+  {
+   "start": 20.254,
+   "end": 21.505,
+   "words": [
+    {
+     "w": "crew",
+     "start": 20.254,
+     "end": 20.552
+    },
+    {
+     "w": "quarters,",
+     "start": 20.552,
+     "end": 21.147
+    },
+    {
+     "w": "and",
+     "start": 21.147,
+     "end": 21.386
+    },
+    {
+     "w": "a",
+     "start": 21.386,
+     "end": 21.505
+    }
+   ]
+  },
+  {
+   "start": 21.505,
+   "end": 23.611,
+   "words": [
+    {
+     "w": "galley",
+     "start": 21.505,
+     "end": 21.922
+    },
+    {
+     "w": "feeding",
+     "start": 21.922,
+     "end": 22.398
+    },
+    {
+     "w": "everyone",
+     "start": 22.398,
+     "end": 22.934
+    },
+    {
+     "w": "aboard.",
+     "start": 22.934,
+     "end": 23.411
+    }
+   ]
+  },
+  {
+   "start": 23.661,
+   "end": 25.472,
+   "words": [
+    {
+     "w": "Below,",
+     "start": 23.661,
+     "end": 24.07
+    },
+    {
+     "w": "generators",
+     "start": 24.07,
+     "end": 24.712
+    },
+    {
+     "w": "drive",
+     "start": 24.712,
+     "end": 25.063
+    },
+    {
+     "w": "azipod",
+     "start": 25.063,
+     "end": 25.472
+    }
+   ]
+  },
+  {
+   "start": 25.472,
+   "end": 27.632,
+   "words": [
+    {
+     "w": "propellers,",
+     "start": 25.472,
+     "end": 26.172
+    },
+    {
+     "w": "steadied",
+     "start": 26.172,
+     "end": 26.698
+    },
+    {
+     "w": "by",
+     "start": 26.698,
+     "end": 26.873
+    },
+    {
+     "w": "stabilizers.",
+     "start": 26.873,
+     "end": 27.632
+    }
+   ]
+  },
+  {
+   "start": 27.632,
+   "end": 28.275,
+   "words": [
+    {
+     "w": "And",
+     "start": 27.632,
+     "end": 27.866
+    },
+    {
+     "w": "it",
+     "start": 27.866,
+     "end": 28.041
+    },
+    {
+     "w": "all",
+     "start": 28.041,
+     "end": 28.275
+    }
+   ]
+  },
+  {
+   "start": 28.275,
+   "end": 29.351,
+   "words": [
+    {
+     "w": "floats",
+     "start": 28.275,
+     "end": 28.684
+    },
+    {
+     "w": "as",
+     "start": 28.684,
+     "end": 28.859
+    },
+    {
+     "w": "one.",
+     "start": 28.859,
+     "end": 29.151
+    }
+   ]
+  }
+ ],
+ "explodeStart": 9.977,
+ "cutawayStart": 14.141,
+ "reassembleStart": 27.061,
+ "duration": 29.751,
+ "starts": [
+  0.45,
+  5.014,
+  9.577,
+  14.141,
+  18.705,
+  23.661
+ ],
+ "ends": [
+  4.764,
+  9.328,
+  13.891,
+  18.455,
+  23.411,
+  29.151
+ ],
+ "hold": 27.751,
+ "out": "PVI-0004-cruise-bedah.mp4",
+ "_note": "spec estimasi lokal untuk QC still; build.py menulis ulang dari durasi VO aktual di runner"
+}
