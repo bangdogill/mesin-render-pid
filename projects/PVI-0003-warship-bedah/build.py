@@ -12,8 +12,13 @@ Output:
   out/vo.wav      trek VO penuh (48 kHz stereo, padding diam)
   out/sfx.wav     trek SFX penuh dari sfx/ (hanya file yang dipakai)
   out/timing.json starts/ends/duration untuk QC
+Subtitle karaoke kata-per-kata: timing dari faster-whisper
+(word_timestamps=True, model base, cache workflow) atas VO hasil
+generate; bila transkripsi gagal, fallback timing proporsional per
+kata dalam baris (render TIDAK gagal). Chunk 3-5 kata.
 Mixing + loudnorm -14 LUFS + QC: pipeline/audio_mix_qc.py (lihat render.sh).
-Butuh: kokoro-onnx, soundfile, numpy; model di $KOKORO_HOME
+Butuh: kokoro-onnx, soundfile, numpy; faster-whisper==1.2.1
+(dipasang render.sh); model Kokoro di $KOKORO_HOME
 (default ~/vo-kokoro, diunduh+cache oleh workflow render-project.yml).
 """
 import json
@@ -31,22 +36,6 @@ SR = 48000
 VOICE, SPEED = "am_michael", 1.08  # sama dengan tts.py lokal (storyboard QC)
 LEAD, GAP, TAIL = 0.45, 0.25, 0.6
 
-CAPS = [
-    ["This <b>warship comes apart</b>:", "<b>six layers</b>, one fighting machine."],
-    ["Beside a <b>container ship</b> it looks small,", "but size is not its weapon."],
-    ["About <b>120 metres</b> long, <b>15 metres</b> wide.", "Compact, fast, and agile."],
-    ["Every shape has a job.", "Now let's <b>pull it apart</b>, layer by layer."],
-    ["The <b>mast</b> carries the radar — the ship's eyes.", "Scanning for aircraft, ships, and missiles."],
-    ["The <b>bridge</b> is the command center.", "From here, the crew navigates and controls the ship."],
-    ["The <b>main gun</b> sits on the bow.", "Missile cells behind it launch longer-range weapons."],
-    ["The <b>funnel</b> vents engine exhaust.", "The <b>hangar</b> shelters a helicopter."],
-    ["The <b>deck</b> is the working surface.", "Mooring gear, life rafts, and a heli spot aft."],
-    ["The <b>hull</b> holds engines, crew, fuel, and magazines.", "Much of it below the waterline."],
-    ["Now watch it work: the <b>radar sweeps</b>,", "the <b>gun tracks</b>, and the <b>helicopter lifts off</b>."],
-    ["Below the waterline: <b>propeller</b>, <b>rudder</b>,", "and a <b>sonar dome</b> listening for submarines."],
-    ["Cut the hull open:", "<b>engines</b>, fuel tanks, magazines, and crew bunks."],
-    ["<b>Six layers. One machine.</b>", "Built to move, sense, and fight."],
-]
 PARTS = [-1, -1, -1, -1, 0, 1, 2, 3, 4, 5, -1, -1, -1, -1]
 
 
@@ -80,6 +69,84 @@ def place(track, data, sr, at, gain):
         track[i0:i1] += data[: i1 - i0] * gain
 
 
+def proportional_words(text, dur):
+    """Fallback: bagi durasi baris proporsional panjang kata."""
+    words = text.split()
+    weights = [len(w) + 1 for w in words]
+    total = sum(weights)
+    out, t = [], 0.0
+    for w, wt in zip(words, weights):
+        d = dur * wt / total
+        out.append((w, t, t + d))
+        t += d
+    return out
+
+
+def whisper_words(lines, parts, durs):
+    """Timing per kata via faster-whisper; None bila gagal (fallback).
+
+    Teks yang ditampilkan tetap teks naskah; timing hasil transkripsi
+    dipetakan ke kata naskah per indeks (interpolasi bila jumlah kata
+    hasil transkripsi beda).
+    """
+    try:
+        import tempfile
+
+        from faster_whisper import WhisperModel
+
+        model = WhisperModel("base", device="cpu", compute_type="int8")
+        result = []
+        for ln, (samples, sr), dur in zip(lines, parts, durs):
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+                tmp = f.name
+            try:
+                sf.write(tmp, np.asarray(samples, dtype=np.float32), sr)
+                segments, _ = model.transcribe(
+                    tmp, language="en", word_timestamps=True, vad_filter=False)
+                heard = [(w.start, w.end) for seg in segments for w in (seg.words or [])]
+            finally:
+                os.unlink(tmp)
+            script = ln["text"].split()
+            if not heard:
+                result.append(proportional_words(ln["text"], dur))
+                continue
+            mapped = []
+            for k, w in enumerate(script):
+                pos = k * (len(heard) - 1) / max(1, len(script) - 1) if len(script) > 1 else 0
+                lo, hi = int(pos), min(int(pos) + 1, len(heard) - 1)
+                frac = pos - lo
+                start = heard[lo][0] + (heard[hi][0] - heard[lo][0]) * frac
+                end = heard[lo][1] + (heard[hi][1] - heard[lo][1]) * frac
+                mapped.append((w, max(0.0, start), min(dur, max(end, start + 0.05))))
+            # rapikan: monoton, tidak tumpang tindih
+            for k in range(1, len(mapped)):
+                if mapped[k][1] < mapped[k - 1][2]:
+                    w, a, b = mapped[k]
+                    mapped[k] = (w, mapped[k - 1][2], max(b, mapped[k - 1][2] + 0.05))
+            result.append(mapped)
+        return result
+    except Exception as e:  # jangan gagalkan render karena subtitle
+        print(f"::warning::faster-whisper gagal ({e}); fallback timing proporsional")
+        return None
+
+
+def chunk_words(words_abs, line_end):
+    """Chunk 3-5 kata seimbang dari [(kata,start,end)] absolut."""
+    n = len(words_abs)
+    nchunks = max(1, -(-n // 4))
+    base, extra = divmod(n, nchunks)
+    chunks, i = [], 0
+    for c in range(nchunks):
+        size = base + (1 if c < extra else 0)
+        group = words_abs[i:i + size]
+        i += size
+        end = words_abs[i][1] if i < n else line_end + 0.2
+        chunks.append({"start": round(group[0][1], 3), "end": round(end, 3),
+                       "words": [{"w": w, "start": round(a, 3), "end": round(b, 3)}
+                                 for w, a, b in group]})
+    return chunks
+
+
 def main():
     lines = json.loads((HERE / "lines.json").read_text())
     assert len(lines) == 14, f"lines.json harus 14 baris, dapat {len(lines)}"
@@ -98,19 +165,21 @@ def main():
     segments = [{"start": starts[i],
                  "end": round(ends[i] + (GAP if i < 13 else TAIL), 3),
                  "part": PARTS[i]} for i in range(14)]
+    heard = whisper_words(lines, parts, durs)
+    word_source = "faster-whisper-base" if heard else "proportional-fallback"
     captions = []
     for i in range(14):
-        mid = starts[i] + (ends[i] - starts[i]) * 0.48
-        captions.append({"start": starts[i], "end": round(mid, 3), "text": CAPS[i][0]})
-        captions.append({"start": round(mid, 3), "end": round(ends[i] + 0.2, 3),
-                         "text": CAPS[i][1]})
+        rel = heard[i] if heard else proportional_words(lines[i]["text"], durs[i])
+        words_abs = [(w, starts[i] + a, starts[i] + b) for w, a, b in rel]
+        captions.extend(chunk_words(words_abs, ends[i]))
+    print(f"subtitle word timing: {word_source}, {len(captions)} chunks")
     spec = {
         "title": "Warship", "subtitle": "Bedah + exploded",
         "template": "template.html",
         "labels": [["Mast & radar", "the ship's eyes"], ["Bridge", "command center"],
                    ["Main gun", "on the bow"], ["Funnel & hangar", "exhaust & heli"],
                    ["Deck", "main deck"], ["Hull", "the ship's body"]],
-        "time": "9:41", "date": "Saturday", "accent": "#E8A33D",
+        "time": "9:41", "date": "Saturday", "accent": "#FF6B1A",
         "segments": segments, "captions": captions,
         "explodeStart": explode, "reassembleStart": reassemble,
         "duration": duration, "starts": starts, "ends": ends,
@@ -149,7 +218,8 @@ def main():
 
     (OUT / "timing.json").write_text(json.dumps(
         {"starts": starts, "ends": ends, "explodeStart": explode,
-         "reassembleStart": reassemble, "duration": duration}, indent=1))
+         "reassembleStart": reassemble, "duration": duration,
+         "wordTimingSource": word_source, "captionChunks": len(captions)}, indent=1))
     print(f"build: duration {duration}s explode {explode} reassemble {reassemble}")
     for i in range(14):
         print(i, starts[i], ends[i])

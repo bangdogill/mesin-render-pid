@@ -4,22 +4,36 @@
 @font-face{font-family:'Inter';font-weight:500;src:url(fonts/inter-500-normal.woff2) format('woff2')}
 @font-face{font-family:'Inter';font-weight:600;src:url(fonts/inter-600-normal.woff2) format('woff2')}
 @font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+@font-face{font-family:'BarlowCond';font-weight:700;src:url(fonts/barlow-condensed-700-normal.woff2) format('woff2')}
 @font-face{font-family:'JB';font-weight:500;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:1080px;height:1920px;overflow:hidden;background:#0b0c0e}
 #root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Inter',sans-serif;
   background:radial-gradient(ellipse 80% 55% at 42% 48%,#2a2d33 0%,#16181b 55%,#0a0b0d 100%)}
 #c{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block}
-#hd{position:absolute;left:110px;top:250px;font:500 26px 'JB';letter-spacing:.16em;color:#7d828a}
-#cap{position:absolute;left:90px;top:1370px;width:590px;opacity:0}
-#cap span{display:inline;background:rgba(5,6,8,.72);border-radius:14px;padding:10px 18px;
-  font:600 39px/1.3 'Inter';color:#f5f2ec;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-#cap b{color:var(--accent);font-weight:700}
-#hd b{color:#e9e6e1;font-weight:500}
-#big{position:absolute;left:100px;top:330px;opacity:0}
-#big .bt{font:700 104px/0.98 'Inter';color:#f5f2ec;letter-spacing:-.02em}
-#big .bs{margin-top:14px;font:500 30px 'JB';letter-spacing:.22em;color:var(--accent)}
-#chap{position:absolute;left:110px;top:300px;opacity:0;font:600 27px 'JB';letter-spacing:.18em;color:#e9e6e1;
+#hd{display:none}
+#cap{position:absolute;left:0;top:1468px;width:1080px;display:flex;justify-content:center;opacity:0;pointer-events:none}
+#capt{display:flex;gap:10px;align-items:center}
+#capt .w{position:relative;padding:8px 14px;font:700 58px/1.1 'BarlowCond';letter-spacing:.05em;text-transform:uppercase;color:rgba(203,213,225,.52);text-shadow:0 2px 10px rgba(0,0,0,.85);white-space:nowrap}
+#capt .w.done{color:rgba(226,232,240,.88)}
+#capt .w.active{color:#fff;background-color:rgba(255,107,26,.14);
+ background-image:linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A);
+ background-size:16px 4px,4px 16px,16px 4px,4px 16px,16px 4px,4px 16px,16px 4px,4px 16px;
+ background-position:top left,top left,top right,top right,bottom left,bottom left,bottom right,bottom right;
+ background-repeat:no-repeat;box-shadow:0 0 14px rgba(255,107,26,.22)}
+#big{position:absolute;left:64px;top:64px;width:564px;height:296px;padding:22px 24px;opacity:0}
+#big .brk{position:absolute;width:42px;height:42px;border:0 solid #FF6B1A}
+#big .brk.tl{left:0;top:0;border-left-width:3px;border-top-width:3px}
+#big .brk.br{right:0;bottom:0;width:34px;height:34px;border-right-width:3px;border-bottom-width:3px}
+#big .eye{display:flex;align-items:center;gap:16px;font:500 18px 'JB';letter-spacing:.22em;color:rgba(203,213,225,.9);white-space:nowrap}
+#big .eye .tick{width:30px;height:5px;background:#FF6B1A;flex:none}
+#big .eye .tag{margin-left:auto;font-size:17px;color:#FF6B1A}
+#big .bt{margin-top:18px;font:700 88px/.89 'BarlowCond';color:#fff;letter-spacing:.01em;text-transform:uppercase;text-shadow:2px 3px 0 rgba(0,0,0,.45)}
+#big .bt .o{color:#FF6B1A}
+#big .ruler{margin-top:20px;width:304px;height:12px;border-bottom:2px solid rgba(255,255,255,.28);
+ background:repeating-linear-gradient(90deg,rgba(255,255,255,.45) 0 2px,transparent 2px 30px)}
+#big .bs{margin-top:12px;font:700 27px 'BarlowCond';letter-spacing:.18em;color:#FFAE70;white-space:nowrap}
+#chap{position:absolute;left:88px;top:72px;opacity:0;font:600 27px 'JB';letter-spacing:.18em;color:#e9e6e1;
  background:rgba(10,11,13,.55);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:12px 22px}
 .dimlab{position:absolute;left:0;top:0;opacity:0;font:600 34px 'JB';color:#f5f2ec;background:rgba(5,6,8,.7);
  border-radius:12px;padding:8px 16px;white-space:nowrap}
@@ -37,12 +51,12 @@ svg{position:absolute;left:0;top:0}
 <canvas id="c" width="1080" height="1920"></canvas>
 <div id="hd"><b id="hdt"></b> / <span id="hds"></span></div>
 <svg width="1080" height="1920" viewBox="0 0 1080 1920" id="leads"></svg>
-<div id="big"><div class="bt">THIS WARSHIP<br><span style="color:var(--accent)">COMES APART</span></div><div class="bs">SIX LAYERS · ONE FIGHTING MACHINE</div></div>
+<div id="big"><span class="brk tl"></span><span class="brk br"></span><div class="eye"><span class="tick"></span><span>WARSHIP / BEDAH + EXPLODED</span><span class="tag">PVI-0003</span></div><div class="bt">THIS WARSHIP<br><span class="o">COMES APART</span></div><div class="ruler"></div><div class="bs">SIX LAYERS · ONE FIGHTING MACHINE</div></div>
 <div id="chap"></div>
 <div class="dimlab" id="dimL">about <b>120 m</b> long</div>
 <div class="dimlab" id="dimW">about <b>15 m</b> wide</div>
 <div id="labels"></div><div id="xlabels"></div>
-<div id="cap"><span id="capt"></span></div>
+<div id="cap"><div id="capt"></div></div>
 <script type="module">
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -53,7 +67,7 @@ document.getElementById('hdt').textContent = SPEC.title.toUpperCase();
 document.getElementById('hds').textContent = SPEC.subtitle.toUpperCase();
 window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
 let built; window.__hf.buildReady.breakdown = new Promise((r) => { built = r; });
-await Promise.all([document.fonts.load('700 230px Inter'), document.fonts.load('500 30px JB'), document.fonts.load('600 46px Inter'), document.fonts.load('500 40px Inter')]);
+await Promise.all([document.fonts.load('700 230px Inter'), document.fonts.load('500 30px JB'), document.fonts.load('600 46px Inter'), document.fonts.load('500 40px Inter'), document.fonts.load('700 88px BarlowCond'), document.fonts.load('700 58px BarlowCond')]);
 const W = 1080, H = 1920;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -483,7 +497,7 @@ const partMats = parts.map(p => {
 });
 const accentCol = new THREE.Color(SPEC.accent);
 const capEl = document.getElementById('cap'), captEl = document.getElementById('capt');
-let capShown = '';
+let capShown = -1;
 function segAt(t) { return SEGS.find(s => t >= s.start && t < s.end) || null; }
 function renderAt(t) {
   const seg = segAt(t);
@@ -615,8 +629,12 @@ function renderAt(t) {
     labEls[i].querySelector('.t').style.color = i === (seg && seg.part) ? SPEC.accent : '#f3f1ed';
   });
   const cap = CAPS.find(c => t >= c.start && t < c.end) || null;
-  if (cap && cap.text !== capShown) { capShown = cap.text; captEl.innerHTML = cap.text; }
-  capEl.style.opacity = cap ? Math.min(smooth(cap.start, cap.start + .28, t), 1 - smooth(cap.end - .22, cap.end, t)) : 0;
+  if (cap && cap.start !== capShown) { capShown = cap.start;
+    captEl.innerHTML = cap.words.map(w => `<span class="w">${w.w}</span>`).join(''); }
+  if (cap) [...captEl.children].forEach((el, i) => {
+    const w = cap.words[i];
+    el.className = 'w' + (t >= w.end ? ' done' : t >= w.start ? ' active' : ''); });
+  capEl.style.opacity = cap ? Math.min(smooth(cap.start, cap.start + .18, t), 1 - smooth(cap.end - .15, cap.end, t)) : 0;
 }
 renderAt(T_EX + 2.2);
 {

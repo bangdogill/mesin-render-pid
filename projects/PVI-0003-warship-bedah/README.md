@@ -40,3 +40,13 @@ SHA). Output `out/PVI-0003-warship-bedah.mp4`, artifact
 Lokal (butuh model Kokoro di `~/vo-kokoro` atau `$KOKORO_HOME`,
 `npm ci` sudah jalan): `bash projects/PVI-0003-warship-bedah/render.sh`
 — hanya untuk QC/still; render penuh produksi di GitHub Actions.
+
+
+## Revisi subtitle HUD (2026-12-27)
+
+Judul HUD pojok kiri atas (Barlow Condensed Bold 88px, oranye
+#FF6B1A) + subtitle karaoke kata-per-kata tengah bawah y≈1500
+(58px uppercase, kata aktif dikunci siku oranye). Timing per kata
+dari faster-whisper==1.2.1 (word_timestamps, model base dari cache
+workflow) atas VO Kokoro; fallback proporsional bila gagal.
+Font Barlow Condensed OFL di `fonts/` (+ `OFL-barlow.txt`).
