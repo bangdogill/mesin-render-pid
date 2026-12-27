@@ -90,9 +90,15 @@ def correct_loudness(out):
     Margin TP 2 dB: encode AAC bisa menaikkan true peak sampai +1 dB
     (run #11 gsap: mix TP -1,37 -> mp4 TP -0,37, QC gagal).
 
-    Volume saja bila headroom TP cukup. Bila TP mentok/melewati batas,
-    kompresor dulu menurunkan crest factor baru volume, lalu ukur lagi.
-    Tanpa alimiter: auto-level bawaannya menggeser loudness lagi.
+    Volume saja bila headroom TP cukup. Bila tidak, volume penuh lalu
+    limiter true-peak: oversample 4x supaya alimiter melihat puncak
+    antar-sampel (limiter sample-peak saja lolos 1-2 dB di atas batas),
+    limit 0,75 (-2,5 dB), level=false mematikan auto-level yang dulu
+    menggeser loudness. Kompresor TIDAK dipakai: threshold -12dB
+    ratio 2 memakan ~2 LUFS per pass, lebih besar dari gain koreksi
+    0,7*diff, sehingga loop merangkak menjauh (runner: berhenti
+    -15,94 LUFS TP +0,76 setelah 10 iterasi). Limiter hanya menyentuh
+    puncak, LUFS hampir tidak berubah, loop konvergen 1-2 iterasi.
     """
     for _ in range(10):
         d = measure(out)
@@ -100,20 +106,12 @@ def correct_loudness(out):
         diff = TARGET_I - i
         if abs(diff) <= 0.7 and tp <= -2.0:
             break
-        if tp > -2.0 and diff <= 0.7:
-            # TP margin cukup volume turun kecil; LUFS ikut turun
-            # sedikit tapi tetap di dalam toleransi QC +-1. Kompresor
-            # di sini mengayunkan LUFS jauh (run #12: -16,42 gagal).
-            af = f"volume={-2.0 - tp:.2f}dB"
-        elif tp > -2.0 or diff > -2.0 - tp:
-            # Kompresor lembut + gain sebagian: kompresor penuh
-            # menggeser LUFS balik sehingga koreksi tidak konvergen
-            # di sebagian versi ffmpeg runner (run #65: berhenti
-            # di -17,78 LUFS setelah 4 iterasi).
-            af = ("acompressor=threshold=-12dB:ratio=2:attack=5:"
-                  f"release=150,volume={diff * 0.7:.2f}dB")
-        else:
+        if diff <= -2.0 - tp:
+            # Gain yang dibutuhkan tidak mendorong TP melewati -2.
             af = f"volume={diff:.2f}dB"
+        else:
+            af = (f"volume={diff:.2f}dB,aresample=192000,"
+                  "alimiter=limit=0.75:level=false,aresample=48000")
         tmp = out + ".corr.wav"
         run([FFMPEG, "-y", "-i", out, "-af", af, "-ar", "48000", tmp])
         os.replace(tmp, out)
