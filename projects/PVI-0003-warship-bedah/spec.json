@@ -1,0 +1,285 @@
+{
+ "title": "Warship",
+ "subtitle": "Bedah + exploded",
+ "template": "bedah-v2.html",
+ "labels": [
+  [
+   "Mast & radar",
+   "the ship's eyes"
+  ],
+  [
+   "Bridge",
+   "command center"
+  ],
+  [
+   "Main gun",
+   "on the bow"
+  ],
+  [
+   "Funnel & hangar",
+   "exhaust & heli"
+  ],
+  [
+   "Deck",
+   "main deck"
+  ],
+  [
+   "Hull",
+   "the ship's body"
+  ]
+ ],
+ "time": "9:41",
+ "date": "Saturday",
+ "accent": "#E8A33D",
+ "segments": [
+  {
+   "start": 0.45,
+   "end": 4.412,
+   "part": -1
+  },
+  {
+   "start": 4.412,
+   "end": 8.737,
+   "part": -1
+  },
+  {
+   "start": 8.737,
+   "end": 14.107,
+   "part": -1
+  },
+  {
+   "start": 14.107,
+   "end": 18.496,
+   "part": -1
+  },
+  {
+   "start": 18.496,
+   "end": 23.845,
+   "part": 0
+  },
+  {
+   "start": 23.845,
+   "end": 29.194,
+   "part": 1
+  },
+  {
+   "start": 29.194,
+   "end": 34.969,
+   "part": 2
+  },
+  {
+   "start": 34.969,
+   "end": 40.36,
+   "part": 3
+  },
+  {
+   "start": 40.36,
+   "end": 45.73,
+   "part": 4
+  },
+  {
+   "start": 45.73,
+   "end": 52.252,
+   "part": 5
+  },
+  {
+   "start": 52.252,
+   "end": 58.433,
+   "part": -1
+  },
+  {
+   "start": 58.433,
+   "end": 64.614,
+   "part": -1
+  },
+  {
+   "start": 64.614,
+   "end": 70.56,
+   "part": -1
+  },
+  {
+   "start": 70.56,
+   "end": 74.403,
+   "part": -1
+  }
+ ],
+ "captions": [
+  {
+   "start": 0.45,
+   "end": 2.232,
+   "text": "This <b>warship comes apart</b>:"
+  },
+  {
+   "start": 2.232,
+   "end": 4.362,
+   "text": "<b>six layers</b>, one fighting machine."
+  },
+  {
+   "start": 4.412,
+   "end": 6.368,
+   "text": "Beside a <b>container ship</b> it looks small,"
+  },
+  {
+   "start": 6.368,
+   "end": 8.687,
+   "text": "but size is not its weapon."
+  },
+  {
+   "start": 8.737,
+   "end": 11.195,
+   "text": "About <b>120 metres</b> long, <b>15 metres</b> wide."
+  },
+  {
+   "start": 11.195,
+   "end": 14.057,
+   "text": "Compact, fast, and agile."
+  },
+  {
+   "start": 14.107,
+   "end": 16.094,
+   "text": "Every shape has a job."
+  },
+  {
+   "start": 16.094,
+   "end": 18.446,
+   "text": "Now let's <b>pull it apart</b>, layer by layer."
+  },
+  {
+   "start": 18.496,
+   "end": 20.944,
+   "text": "The <b>mast</b> carries the radar \u2014 the ship's eyes."
+  },
+  {
+   "start": 20.944,
+   "end": 23.795,
+   "text": "Scanning for aircraft, ships, and missiles."
+  },
+  {
+   "start": 23.845,
+   "end": 26.293,
+   "text": "The <b>bridge</b> is the command center."
+  },
+  {
+   "start": 26.293,
+   "end": 29.144,
+   "text": "From here, the crew navigates and controls the ship."
+  },
+  {
+   "start": 29.194,
+   "end": 31.846,
+   "text": "The <b>main gun</b> sits on the bow."
+  },
+  {
+   "start": 31.846,
+   "end": 34.919,
+   "text": "Missile cells behind it launch longer-range weapons."
+  },
+  {
+   "start": 34.969,
+   "end": 37.437,
+   "text": "The <b>funnel</b> vents engine exhaust."
+  },
+  {
+   "start": 37.437,
+   "end": 40.31,
+   "text": "The <b>hangar</b> shelters a helicopter."
+  },
+  {
+   "start": 40.36,
+   "end": 42.818,
+   "text": "The <b>deck</b> is the working surface."
+  },
+  {
+   "start": 42.818,
+   "end": 45.68,
+   "text": "Mooring gear, life rafts, and a heli spot aft."
+  },
+  {
+   "start": 45.73,
+   "end": 48.741,
+   "text": "The <b>hull</b> holds engines, crew, fuel, and magazines."
+  },
+  {
+   "start": 48.741,
+   "end": 52.202,
+   "text": "Much of it below the waterline."
+  },
+  {
+   "start": 52.252,
+   "end": 55.099,
+   "text": "Now watch it work: the <b>radar sweeps</b>,"
+  },
+  {
+   "start": 55.099,
+   "end": 58.383,
+   "text": "the <b>gun tracks</b>, and the <b>helicopter lifts off</b>."
+  },
+  {
+   "start": 58.433,
+   "end": 61.28,
+   "text": "Below the waterline: <b>propeller</b>, <b>rudder</b>,"
+  },
+  {
+   "start": 61.28,
+   "end": 64.564,
+   "text": "and a <b>sonar dome</b> listening for submarines."
+  },
+  {
+   "start": 64.614,
+   "end": 67.348,
+   "text": "Cut the hull open:"
+  },
+  {
+   "start": 67.348,
+   "end": 70.51,
+   "text": "<b>engines</b>, fuel tanks, magazines, and crew bunks."
+  },
+  {
+   "start": 70.56,
+   "end": 72.117,
+   "text": "<b>Six layers. One machine.</b>"
+  },
+  {
+   "start": 72.117,
+   "end": 74.003,
+   "text": "Built to move, sense, and fight."
+  }
+ ],
+ "explodeStart": 16.307,
+ "reassembleStart": 50.552,
+ "duration": 74.403,
+ "starts": [
+  0.45,
+  4.412,
+  8.737,
+  14.107,
+  18.496,
+  23.845,
+  29.194,
+  34.969,
+  40.36,
+  45.73,
+  52.252,
+  58.433,
+  64.614,
+  70.56
+ ],
+ "ends": [
+  4.162,
+  8.487,
+  13.857,
+  18.246,
+  23.595,
+  28.944,
+  34.719,
+  40.11,
+  45.48,
+  52.002,
+  58.183,
+  64.364,
+  70.31,
+  73.803
+ ],
+ "hold": 70.203,
+ "out": "warship-bedah-v2-silent.mp4"
+}
