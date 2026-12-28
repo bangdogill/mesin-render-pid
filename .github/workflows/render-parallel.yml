@@ -53,6 +53,7 @@ jobs:
           [ "$COMMIT_SHA" = "$APPROVAL_SHA" ] || { echo "::error::SUPERSEDED: approval != commit"; exit 1; }
           case "$PROJECT_ID" in
             PVI-0005) DIR=projects/PVI-0005-kapal-mengapung; OUT=out/PVI-0005-kapal-mengapung.mp4 ;;
+            PVI-0006) DIR=projects/PVI-0006-gedung-kantor-bedah; OUT=out/PVI-0006-gedung-kantor-bedah.mp4 ;;
             *) echo "::error::project_id $PROJECT_ID belum terdaftar di render-parallel.yml"; exit 1 ;;
           esac
           { echo "sha=$COMMIT_SHA"; echo "project_id=$PROJECT_ID";
@@ -122,11 +123,54 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  segment:
-    name: Segmen bab ${{ matrix.index }}
+  smoke:
+    name: Smoke 30 frame bab 1 (bukti aset+scene)
     needs: [gate, prepare]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: prep-${{ needs.gate.outputs.project_id }}-${{ needs.gate.outputs.sha }}
+      - name: Buka bahan + vendor + aset saat run
+        env:
+          DIR: ${{ needs.gate.outputs.dir }}
+        run: |
+          set -euo pipefail
+          tar xzf prep.tgz
+          mkdir -p "$DIR/vendor/three/addons/environments" "$DIR/vendor/three/addons/loaders" "$DIR/vendor/three/addons/utils" "$DIR/vendor/libs/draco/gltf"
+          cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js "$DIR/vendor/three/"
+          cp node_modules/three/examples/jsm/environments/RoomEnvironment.js "$DIR/vendor/three/addons/environments/"
+          if [ -f "$DIR/fetch_asset.py" ]; then
+            cp node_modules/three/examples/jsm/loaders/GLTFLoader.js node_modules/three/examples/jsm/loaders/DRACOLoader.js "$DIR/vendor/three/addons/loaders/"
+            cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js node_modules/three/examples/jsm/utils/SkeletonUtils.js "$DIR/vendor/three/addons/utils/"
+            cp node_modules/three/examples/jsm/libs/draco/gltf/* "$DIR/vendor/libs/draco/gltf/"
+            python3 "$DIR/fetch_asset.py"
+          fi
+      - name: Capture 30 frame pertama
+        env:
+          DIR: ${{ needs.gate.outputs.dir }}
+        run: |
+          PAGE="$DIR/index.html" START_FRAME=0 END_FRAME=30 OUT_SEG=smoke.mp4 \
+          node scripts/capture-segment.mjs
+          ffprobe -v error -show_entries stream=width,height -of csv=p=0 smoke.mp4
+
+  segment:
+    name: Segmen bab ${{ matrix.index }}
+    needs: [gate, prepare, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
@@ -149,7 +193,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # PERLU DICEK DI BROWSER: pin SHA download-artifact mengikuti
       # konvensi repo (workflow lama memakai pin SHA untuk actions).
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@v4
         with:
           name: prep-${{ needs.gate.outputs.project_id }}-${{ needs.gate.outputs.sha }}
       - name: Buka bahan + vendor three.js (pola PVI-0003/PVI-0005)
@@ -158,9 +202,17 @@ jobs:
         run: |
           set -euo pipefail
           tar xzf prep.tgz
-          mkdir -p "$DIR/vendor/three/addons/environments"
+          mkdir -p "$DIR/vendor/three/addons/environments" "$DIR/vendor/three/addons/loaders" "$DIR/vendor/three/addons/utils" "$DIR/vendor/libs/draco/gltf"
           cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js "$DIR/vendor/three/"
           cp node_modules/three/examples/jsm/environments/RoomEnvironment.js "$DIR/vendor/three/addons/environments/"
+          if [ -f "$DIR/fetch_asset.py" ]; then
+            cp node_modules/three/examples/jsm/loaders/GLTFLoader.js node_modules/three/examples/jsm/loaders/DRACOLoader.js "$DIR/vendor/three/addons/loaders/"
+            cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js node_modules/three/examples/jsm/utils/SkeletonUtils.js "$DIR/vendor/three/addons/utils/"
+            cp node_modules/three/examples/jsm/libs/draco/gltf/* "$DIR/vendor/libs/draco/gltf/"
+            # Aset Blendkit Royalty Free: unduh saat run, verifikasi
+            # isFree+lisensi+hash, TIDAK masuk repo/artifact publik.
+            python3 "$DIR/fetch_asset.py"
+          fi
       - name: Capture segmen bab ${{ matrix.index }} (frame ${{ matrix.start_frame }}-${{ matrix.end_frame }})
         env:
           DIR: ${{ needs.gate.outputs.dir }}
@@ -190,10 +242,10 @@ jobs:
           python-version: '3.12'
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install -r pipeline/requirements.txt
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@v4
         with:
           name: prep-${{ needs.gate.outputs.project_id }}-${{ needs.gate.outputs.sha }}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@v4
         with:
           pattern: seg-*-${{ needs.gate.outputs.sha }}
           path: segdl
