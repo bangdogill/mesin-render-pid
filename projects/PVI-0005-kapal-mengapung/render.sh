@@ -12,6 +12,10 @@ if [ ! -s "$KOKORO_HOME/kokoro-v1.0.onnx" ] || [ ! -s "$KOKORO_HOME/voices-v1.0.
 fi
 mkdir -p out
 PROJ=projects/PVI-0005-kapal-mengapung
+# three.js dari dependensi repo disalin ke proyek (pola PVI-0003 warship)
+mkdir -p "$PROJ/vendor/three/addons/environments"
+cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js "$PROJ/vendor/three/"
+cp node_modules/three/examples/jsm/environments/RoomEnvironment.js "$PROJ/vendor/three/addons/environments/"
 if ! "$PYTHON" -c "import faster_whisper" 2>/dev/null; then
   "$PYTHON" -m pip install -q "faster-whisper==1.2.1" \
     || echo "::warning::faster-whisper gagal dipasang; subtitle fallback proporsional"

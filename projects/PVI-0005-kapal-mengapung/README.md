@@ -1,21 +1,10 @@
-# PVI-0005 — Why Doesn't a Giant Ship Sink?
+# PVI-0005 — Why Doesn't a Giant Ship Sink? (v3)
 
-Video bedah vertikal 1080×1920/30fps: kenapa kapal baja besar tidak
-tenggelam. Adegan canvas kode terkendali, template warship terkunci
-(label bernomor oranye nempel komponen, HUD kecil kiri atas, subtitle
-karaoke kata-per-kata kurung oranye, laut gelap tenang).
-
-8 bab: hook lapisan terpisah → dimensi/skala → label luar → exploded
-rongga udara → gravitasi vs gaya apung → draft/air dipindahkan →
-cutaway sekat kedap + ballast → recap miring-tegak lagi (loop).
-
-Fakta: prinsip Archimedes (gaya apung = berat air dipindahkan),
-lambung berongga udara, draft/garis air, stabilitas pusat gravitasi vs
-pusat apung, ballast rendah, sekat kedap air. Tanpa angka karangan;
-"hundreds of metres" perbandingan umum kapal besar.
-
-Render: workflow "Render proyek" (render-project.yml),
-project_id=PVI-0005, approval terikat SHA. VO Kokoro am_michael
-speed 1.08 dari lines.json di runner; karaoke faster-whisper;
-SFX dari Gudang Asset (lihat sfx/LICENSES.md); loudnorm -14 LUFS
-pipeline/audio_mix_qc.py; frame capture scripts/capture.mjs.
+Bedah+exploded vertikal 1080x1920/30fps gaya HUD warship (PVI-0003):
+kapal kontainer besar, 8 bab (hook skala, dimensi, label luar,
+exploded udara terperangkap, gravitasi vs gaya apung, bawah garis
+air, cutaway sekat kedap + ballast, recap loop). Narasi Inggris
+Kokoro am_michael dari lines.json, subtitle karaoke kata-per-kata
+faster-whisper (fallback proporsional), loudnorm -14 LUFS.
+Still v3 disetujui Hendra 2026-12-28. Render: workflow
+"Render proyek", project_id=PVI-0005.
