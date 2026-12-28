@@ -1,0 +1,168 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Barlow;src:url(fonts/barlow-condensed-700-normal.woff2)}
+@font-face{font-family:Mono;src:url(fonts/jetbrains-mono-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(fonts/inter-600-normal.woff2)}
+*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(ellipse 60% 24% at 80% 52%,rgba(255,150,80,.30),transparent 70%),linear-gradient(180deg,#0a1626,#16324a 34%,#2c5875 52%,#6a6258 64%,#1c3444 72%,#0a1e2c);font-family:Barlow}
+canvas{position:absolute;inset:0}
+.hud{position:absolute;left:64px;top:64px;width:560px;height:300px;padding:22px 24px;color:#fff;z-index:5}
+.hud:before,.hud:after{content:"";position:absolute;width:42px;height:42px;border-color:#FF6B1A;border-style:solid}
+.hud:before{left:0;top:0;border-width:3px 0 0 3px}.hud:after{right:0;bottom:0;width:34px;height:34px;border-width:0 3px 3px 0}
+.eye{display:flex;align-items:center;gap:16px;font-family:Mono;font-size:18px;letter-spacing:.2em;color:rgba(203,213,225,.92);white-space:nowrap}
+.eye .tick{width:30px;height:5px;background:#FF6B1A;flex:none}.eye .tag{margin-left:auto;font-size:17px;color:#FF6B1A}
+h1{margin-top:18px;font-size:88px;white-space:nowrap;line-height:.9;text-shadow:2px 3px 0 rgba(0,0,0,.45)}h1 span{color:#FF6B1A;display:block}
+.ruler{margin-top:20px;width:304px;height:12px;border-bottom:2px solid rgba(255,255,255,.28);background:repeating-linear-gradient(90deg,rgba(255,255,255,.45) 0 2px,transparent 2px 30px)}
+.sub{margin-top:12px;font-size:27px;letter-spacing:.16em;color:#FFAE70;white-space:nowrap}
+svg{position:absolute;inset:0;width:1080px;height:1920px;z-index:4}
+.lab{position:absolute;z-index:6;width:330px;color:#f3f1ed;text-shadow:0 2px 8px rgba(0,0,0,.85)}
+.lab .n{font-family:Mono;font-size:24px;color:#FF6B1A}.lab .t{margin-top:4px;font-family:Inter;font-weight:600;font-size:31px;line-height:1.05}
+.lab small{display:block;margin-top:6px;font-family:Mono;font-size:19px;color:#c7d3dd}
+.kara{position:absolute;left:40px;right:40px;top:1468px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center;z-index:6}
+.kara span{padding:8px 12px;font-size:58px;line-height:1.1;letter-spacing:.05em;color:rgba(203,213,225,.52);text-transform:uppercase;text-shadow:0 2px 10px rgba(0,0,0,.85)}
+.kara .done{color:rgba(226,232,240,.9)}
+.kara .act{color:#fff;background-color:rgba(255,107,26,.14);background-image:linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A),linear-gradient(#FF6B1A,#FF6B1A);background-size:16px 4px,4px 16px,16px 4px,4px 16px,16px 4px,4px 16px,16px 4px,4px 16px;background-position:top left,top left,top right,top right,bottom left,bottom left,bottom right,bottom right;background-repeat:no-repeat}
+</style></head><body>
+<div class="hud"><div class="eye"><span class="tick"></span><span>OFFICE TOWER / BEDAH + EXPLODED</span><span class="tag">PVI-0006</span></div>
+<h1>THIS TOWER<span>COMES APART</span></h1><div class="ruler"></div><div class="sub">34 FLOORS · ONE VERTICAL CITY</div></div>
+<svg id="lines"></svg><div id="labs"></div><div class="kara" id="kara"></div>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script>window.__SPEC__=__SPEC_JSON__;window.__duration=__DURATION__;</script>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+const SPEC=window.__SPEC__;
+const R=new T.WebGLRenderer({antialias:true,alpha:true});R.setSize(1080,1920);
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.15;document.body.prepend(R.domElement);
+const S=new T.Scene();S.fog=new T.Fog(0x2c4a61,420,950);
+const C=new T.PerspectiveCamera(30,1080/1920,1,1000);
+S.add(new T.HemisphereLight(0xbcd6ea,0x1a2c38,.95));
+const sun=new T.DirectionalLight(0xffd9b0,2.6);sun.position.set(-120,220,140);S.add(sun);
+const rim=new T.DirectionalLight(0xffc9a0,1.1);rim.position.set(160,90,-120);S.add(rim);
+const ground=new T.Mesh(new T.PlaneGeometry(800,800),new T.MeshStandardMaterial({color:0x14242f,roughness:.95}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.2;S.add(ground);
+const ctxM=new T.MeshStandardMaterial({color:0x22384a,roughness:.9,flatShading:true});
+[[-120,-80,34,52],[-150,10,28,34],[110,-95,36,64],[145,-10,26,40],[-90,-140,44,80],[80,-150,40,96]].forEach(([x,z,w,h])=>{
+ const b=new T.Mesh(new T.BoxGeometry(w,h,w),ctxM);b.position.set(x,h/2,z);S.add(b);});
+const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.7,...o});
+function box(g,w,h,d,x,y,z,m){const q=new T.Mesh(new T.BoxGeometry(w,h,d),m);q.position.set(x,y,z);g.add(q);return q;}
+function cyl(g,r,h,x,y,z,m){const q=new T.Mesh(new T.CylinderGeometry(r,r,h,14),m);q.position.set(x,y,z);g.add(q);return q;}
+// --- skematik tipikal PVI (bukan isi model Blendkit) ---
+const mech=new T.Group(),soil=new T.Group(),interior=new T.Group(),dims=new T.Group(),scaleG=new T.Group();
+S.add(mech,soil,interior,dims,scaleG);mech.position.x=interior.position.x=-12;soil.position.set(-6,0,-38);
+const core=box(mech,20,168,20,-40,84,0,mat(0x33424f,{roughness:.9}));
+const lifts=[box(mech,7,10,7,-46,20,8,mat(0xff6b1a,{emissive:0x662200})),box(mech,7,10,7,-34,120,8,mat(0xff6b1a,{emissive:0x662200}))];
+box(mech,34,8,24,-40,172,0,mat(0x54687a)); // roof plant
+const ducts=[],drops=[];
+for(const y of [45,95,145]){ducts.push(box(mech,40,3.5,5,-40,y,10,mat(0x22c8e5,{emissive:0x06424f})));}
+cyl(mech,2.2,168,-22,84,10,mat(0x2f7fe0,{emissive:0x0a2c55}));
+for(let i=0;i<7;i++){const d=new T.Mesh(new T.SphereGeometry(2.4,10,10),mat(0x63b3ff,{emissive:0x114477}));d.position.set(-22,i*24,10);mech.add(d);drops.push(d);}
+// tanah + tiang (bab 6: gedung diskala .66, base di y=64)
+[[0x5a4632,52],[0x6e5638,38],[0x8a7148,24],[0x2c2c30,8]].forEach(([c,y],i)=>box(soil,140,15,70,-40,y,0,mat(c,{roughness:1})));
+box(soil,86,7,50,-40,61,24,mat(0x9aa7b1)); // raft
+const piles=[];
+for(const px of [-68,-40,-12])for(const pz of [-20,0,20]){const p=cyl(soil,4.5,56,px,32,pz*.3+54,mat(0xc7d3dd));piles.push(p);}
+box(soil,140,2,70,-40,44,0,mat(0x22c8e5,{transparent:true,opacity:.35})); // air tanah
+// interior dollhouse (bab 7)
+for(const y of [52,92,132]){box(interior,52,3,44,-40,y,6,mat(0xe8d9bd,{emissive:0x332211}));
+ for(let i=0;i<4;i++){box(interior,9,3,5,-58+i*13,y+4,16,mat(0x7a5c3e));
+  box(interior,6,4,.6,-58+i*13,y+7,13,mat(0x22c8e5,{emissive:0x06424f}));
+  const p=new T.Mesh(new T.CapsuleGeometry(1.8,4,3,8),mat(0xf3f1ed));p.position.set(-52+i*13,y+5,20);interior.add(p);}}
+box(interior,16,160,16,-40,84,-8,mat(0x46586a));box(interior,7,10,7,-40,70,2,mat(0xff6b1a,{emissive:0x662200}));
+// dimensi + pembanding skala (bab 2)
+const lineM=new T.LineBasicMaterial({color:0xff6b1a});
+function line(g,pts){const geo=new T.BufferGeometry().setFromPoints(pts.map(p=>new T.Vector3(...p)));g.add(new T.Line(geo,lineM));}
+line(dims,[[-92,0,20],[-92,168,20]]);line(dims,[[-100,168,20],[-84,168,20]]);line(dims,[[-100,0,20],[-84,0,20]]);
+line(dims,[[2,84,20],[2,92,20]]);line(dims,[[-4,92,20],[8,92,20]]);line(dims,[[-4,84,20],[8,84,20]]);
+const human=new T.Mesh(new T.CapsuleGeometry(1.6,4.5,3,8),mat(0xff6b1a,{emissive:0x662200}));human.position.set(18,4,42);scaleG.add(human);
+box(scaleG,20,5,9,44,3.5,42,mat(0xff8c3a));box(scaleG,11,4,8,44,7.5,42,mat(0x33424f));
+// label per bab: [nomor,nama,caption,anchorX,anchorY]
+const LABELS=[
+ [['01','Antenna','the crown',470,455],['02','Glass facade','the skin',650,742],['03','Metal frame','the ribs',622,878],['04','Floor plates','34 levels',610,1018],['05','Columns + base','the roots',590,1248]],
+ [['01','Height','±140 m typical',430,500],['02','34 floors','stacked offices',620,820],['03','One floor','±4 m typical',640,1010],['04','Street level','you + a car',600,1330]],
+ [['01','Antenna','crown of the tower',470,455],['02','Roof plant','machines up top · typical',520,552],['03','Glass facade','the glass skin',650,742],['04','Metal frame','columns carry it',622,980],['05','Base / lobby','where people enter',590,1330]],
+ [['01','Antenna','crown lifted off',470,430],['02','Glass facade','skin pulled away',680,700],['03','Metal frame','the ribs',640,880],['04','Floor plates','34 levels',560,1060],['05','Columns','carry the load',590,1248],['06','Base','roots in the street',590,1400]],
+ [['01','Roof plant','typical · machines up top',520,500],['02','Lift core','typical · cars climb',500,820],['03','HVAC air','typical · pushed per floor',640,980],['04','Water riser','typical · fights gravity',620,1200]],
+ [['01','Street level','the city above',560,760],['02','Raft slab','typical · spreads the load',560,980],['03','Bored piles','typical · deep concrete roots',560,1180],['04','Hard layer','typical · piles grip here',560,1360]],
+ [['01','Open facade','dollhouse cutaway',650,700],['02','Desks + people','typical · silhouettes',600,900],['03','Office floors','typical · stacked workspaces',600,1100],['04','Concrete core','typical · lifts + stairs',520,1260]],
+ [['01','Antenna','the crown',470,455],['02','Roof plant','typical · machines up top',520,552],['03','Glass facade','the skin',650,742],['04','Metal frame','the ribs',622,878],['05','Floor plates','34 levels',610,1018],['06','Concrete core','typical · lifts + stairs',468,1128],['07','Columns','carry the load',600,1248],['08','Base + piles','typical · the roots',590,1418]]];
+// state per bab: cam, look, root[x,y,scale], offset mesh, opasitas fasad, grup skematik
+const ST=[
+ {cam:[190,175,385],look:[-20,88,0],root:[-34,0,1],off:{Antenna:[0,14,0],GlassFacade:[11,4,0],MetallicStructure:[5,2,0],Floors:[0,3,0]},fac:1,g:{}},
+ {cam:[215,185,430],look:[-25,86,0],root:[-40,0,1],off:{},fac:1,g:{dims:1,scaleG:1}},
+ {cam:[255,150,385],look:[-28,84,0],root:[-40,0,1],off:{},fac:1,g:{}},
+ {cam:[265,165,420],look:[-30,94,0],root:[-52,0,1],off:{Antenna:[0,26,0],GlassFacade:[34,6,10],MetallicStructure:[16,3,5],Floors:[-16,8,0]},fac:.92,g:{}},
+ {cam:[265,165,420],look:[-30,94,0],root:[-52,0,1],off:{GlassFacade:[10,0,6]},fac:.22,g:{mech:1}},
+ {cam:[320,175,515],look:[-32,72,0],root:[-46,62,.72],off:{},fac:1,g:{soil:1}},
+ {cam:[250,158,430],look:[-34,92,0],root:[-52,0,1],off:{GlassFacade:[26,0,14],MetallicStructure:[12,0,7]},fac:.35,g:{interior:1}},
+ {cam:[190,175,385],look:[-20,88,0],root:[-34,0,1],off:{Antenna:[0,14,0],GlassFacade:[11,4,0],MetallicStructure:[5,2,0],Floors:[0,3,0]},fac:1,g:{}}];
+const GROUPS={mech,soil,interior,dims,scaleG};
+let root=null,byName={},basePos={},facadeMats=[];
+const draco=new DRACOLoader();draco.setDecoderPath('./vendor/libs/draco/gltf/');
+const loader=new GLTFLoader();loader.setDRACOLoader(draco);
+loader.load('./building.glb',g=>{
+ root=g.scene;S.add(root);
+ root.traverse(o=>{if(o!==root&&o.name)byName[o.name]=o;
+  if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];
+   ms.forEach(m=>{m.transparent=true;});
+   if(o.name==='GlassFacade'){o.material=new T.MeshStandardMaterial({color:0x5f93ad,roughness:.25,metalness:.35,transparent:true});facadeMats=[o.material];}}});
+ for(const k in byName)basePos[k]=byName[k].position.clone();
+ window.__ready=true;seek(0);
+},undefined,e=>{console.error('loaderr',e.message);window.__err=e.message;});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+const lerp=(a,b,k)=>a+(b-a)*k;
+let curLab=-1,curCap=null;
+function chapterAt(t){let i=0;while(i<7&&t>=SPEC.starts[i+1]-0.125)i++;return i;}
+function drawLabels(ch,p){
+ const labs=document.getElementById('labs'),svg=document.getElementById('lines');
+ if(ch!==curLab){curLab=ch;labs.innerHTML='';svg.innerHTML='';
+  LABELS[ch].forEach(([n,tt,s,ax,ay],i)=>{
+   const ly=520+i*(ch===7?118:168);
+   const d=document.createElement('div');d.className='lab';d.id='lab'+i;
+   d.style.left='712px';d.style.top=ly+'px';
+   d.innerHTML=`<div class="n">${n}</div><div class="t">${tt}</div><small>${s}</small>`;labs.appendChild(d);
+   const midx=Math.min(ax+70,690);
+   svg.innerHTML+=`<g id="ln${i}"><polyline points="${ax},${ay} ${midx},${ay} ${midx},${ly+34} 704,${ly+34}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/><circle cx="${ax}" cy="${ay}" r="6" fill="#FF6B1A"/></g>`;});}
+ LABELS[ch].forEach((_,i)=>{const o=ease((p*3-i*.08+.35));
+  document.getElementById('lab'+i).style.opacity=o;
+  document.getElementById('ln'+i).setAttribute('opacity',o);});
+}
+function drawKara(t){
+ const cap=SPEC.captions.find(c=>t>=c.start&&t<c.end);
+ const el=document.getElementById('kara');
+ if(!cap){el.innerHTML='';curCap=null;return;}
+ if(cap!==curCap){curCap=cap;el.innerHTML=cap.words.map(w=>`<span>${w.w}</span>`).join('');}
+ [...el.children].forEach((s,i)=>{const w=cap.words[i];
+  s.className=t>=w.end?'done':(t>=w.start?'act':'');});
+}
+function seek(t){
+ const ch=chapterAt(t),st=ST[ch],prev=ST[Math.max(0,ch-1)];
+ const start=SPEC.starts[ch],end=ch<7?SPEC.starts[ch+1]:SPEC.duration;
+ const p=clamp((t-start)/Math.max(.1,end-start),0,1);
+ let k=ch===0?ease((t-SPEC.explode)/.55):ease(p/.28);
+ const mix=(a,b)=>lerp(a,b,k);
+ const ang=(p-.5)*.10; // orbit pelan per bab
+ const cx=mix(prev.cam[0],st.cam[0]),cy=mix(prev.cam[1],st.cam[1]),cz=mix(prev.cam[2],st.cam[2]);
+ C.position.set(cx+Math.sin(ang)*40,cy+Math.sin(p*Math.PI)*6,cz);
+ C.lookAt(mix(prev.look[0],st.look[0]),mix(prev.look[1],st.look[1]),0);
+ if(root){root.position.set(mix(prev.root[0],st.root[0]),mix(prev.root[1],st.root[1]),0);
+  const sc=mix(prev.root[2],st.root[2]);root.scale.setScalar(sc);
+  for(const name in byName){const o=byName[name],a=(prev.off[name]||[0,0,0]),b=(st.off[name]||[0,0,0]);
+   if(basePos[name])o.position.set(basePos[name].x+mix(a[0],b[0]),basePos[name].y+mix(a[1],b[1]),basePos[name].z+mix(a[2],b[2]));}
+  facadeMats.forEach(m=>m.opacity=mix(prev.fac,st.fac));}
+ for(const name in GROUPS){const grp=GROUPS[name];
+  const v=mix(prev.g[name]||0,st.g[name]||0);
+  grp.visible=v>.02;grp.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];
+   ms.forEach(m=>{if(m.userData.o===undefined)m.userData.o=(m.opacity===undefined?1:m.opacity);
+    m.transparent=true;m.opacity=m.userData.o*v;});}});}
+ // gerakan mekanisme nyata
+ lifts[0].position.y=18+((t*14)%140);lifts[1].position.y=158-((t*11)%140);
+ drops.forEach((d,i)=>{d.position.y=8+((t*26+i*24)%158);});
+ ducts.forEach((d,i)=>{d.scale.x=1+Math.sin(t*3+i)*.05;});
+ piles.forEach((pl,i)=>{const g=ease(p*1.4-i*.05);pl.scale.y=Math.max(.05,g);pl.position.y=60-28*g;});
+ ground.visible=ch!==5;
+ drawLabels(ch,p);drawKara(t);
+ R.render(S,C);
+}
+window.__seek=seek;
+</script></body></html>
