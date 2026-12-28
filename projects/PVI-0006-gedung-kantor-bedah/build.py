@@ -179,7 +179,7 @@ def main():
     html = (HERE / "template.html").read_text()
     data = json.dumps(spec, ensure_ascii=False).replace("</", "<\\/")
     (HERE / "index.html").write_text(
-        html.replace("__SPEC__", data).replace("__DURATION__", f"{duration:.3f}"))
+        html.replace("__SPEC_JSON__", data).replace("__DURATION__", f"{duration:.3f}"))
 
     OUT.mkdir(parents=True, exist_ok=True)
     vo = np.zeros((int(duration * SR), 2))
