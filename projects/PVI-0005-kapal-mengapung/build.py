@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Build PVI-0005 Kapal Mengapung di runner GitHub Actions.
+
+VO digenerate dari lines.json via Kokoro am_michael speed 1.08.
+Timing bab dan subtitle karaoke kata-per-kata dihitung dari durasi VO
+aktual; timing kata dari faster-whisper (model base), fallback
+proporsional bila transkripsi gagal. Output: index.html (template +
+SPEC), out/vo.wav, out/sfx.wav, out/timing.json.
+"""
+import json, os, sys
+from pathlib import Path
+import numpy as np
+import soundfile as sf
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+OUT = ROOT / "out"
+SR = 48000
+VOICE, SPEED = "am_michael", 1.08
+LEAD, GAP, TAIL = 0.45, 0.25, 0.6
+
+def synth(lines):
+    home = Path(os.path.expanduser(os.environ.get("KOKORO_HOME", "~/vo-kokoro")))
+    for f in ("kokoro-v1.0.onnx", "voices-v1.0.bin"):
+        if not (home / f).is_file():
+            sys.exit(f"::error::Model Kokoro tidak ada: {home / f}")
+    from kokoro_onnx import Kokoro
+    k = Kokoro(str(home / "kokoro-v1.0.onnx"), str(home / "voices-v1.0.bin"))
+    parts = []
+    for ln in lines:
+        samples, sr = k.create(ln["text"], voice=VOICE, speed=SPEED, lang="en-us")
+        parts.append((np.asarray(samples, dtype=np.float64), sr))
+    return parts
+
+def place(track, data, sr, at, gain):
+    if sr != SR:
+        n = int(len(data) * SR / sr)
+        data = np.stack([np.interp(np.linspace(0, len(data) - 1, n),
+                                   np.arange(len(data)), data[:, c])
+                         for c in range(data.shape[1])], axis=1)
+    if data.shape[1] == 1:
+        data = np.repeat(data, 2, axis=1)
+    i0, i1 = int(at * SR), min(len(track), int(at * SR) + len(data))
+    if i1 > i0:
+        track[i0:i1] += data[: i1 - i0] * gain
+
+def proportional_words(text, dur):
+    words, weights = text.split(), [len(w) + 1 for w in text.split()]
+    out, t = [], 0.0
+    for w, wt in zip(words, weights):
+        d = dur * wt / sum(weights)
+        out.append((w, t, t + d)); t += d
+    return out
+
+def whisper_words(lines, parts, durs):
+    try:
+        import tempfile
+        from faster_whisper import WhisperModel
+        model = WhisperModel("base", device="cpu", compute_type="int8")
+        result = []
+        for ln, (samples, sr), dur in zip(lines, parts, durs):
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+                tmp = f.name
+            try:
+                sf.write(tmp, np.asarray(samples, dtype=np.float32), sr)
+                segments, _ = model.transcribe(tmp, language="en", word_timestamps=True, vad_filter=False)
+                heard = [(w.start, w.end) for seg in segments for w in (seg.words or [])]
+            finally:
+                os.unlink(tmp)
+            script = ln["text"].split()
+            if not heard:
+                result.append(proportional_words(ln["text"], dur)); continue
+            mapped = []
+            for k, w in enumerate(script):
+                pos = k * (len(heard) - 1) / max(1, len(script) - 1) if len(script) > 1 else 0
+                lo, hi = int(pos), min(int(pos) + 1, len(heard) - 1)
+                frac = pos - lo
+                start = heard[lo][0] + (heard[hi][0] - heard[lo][0]) * frac
+                end = heard[lo][1] + (heard[hi][1] - heard[lo][1]) * frac
+                mapped.append((w, max(0.0, start), min(dur, max(end, start + 0.05))))
+            for k in range(1, len(mapped)):
+                if mapped[k][1] < mapped[k - 1][2]:
+                    w, a, b = mapped[k]
+                    mapped[k] = (w, mapped[k - 1][2], max(b, mapped[k - 1][2] + 0.05))
+            result.append(mapped)
+        return result
+    except Exception as e:
+        print(f"::warning::faster-whisper gagal ({e}); fallback timing proporsional")
+        return None
+
+def chunk_words(words_abs, line_end):
+    n = len(words_abs)
+    nchunks = max(1, -(-n // 4))
+    base, extra = divmod(n, nchunks)
+    chunks, i = [], 0
+    for c in range(nchunks):
+        size = base + (1 if c < extra else 0)
+        group = words_abs[i:i + size]; i += size
+        end = words_abs[i][1] if i < n else line_end + 0.2
+        chunks.append({"start": round(group[0][1], 3), "end": round(end, 3),
+                       "words": [{"w": w, "start": round(a, 3), "end": round(b, 3)} for w, a, b in group]})
+    return chunks
+
+def main():
+    lines = json.loads((HERE / "lines.json").read_text())
+    assert len(lines) == 8, f"lines.json harus 8 baris, dapat {len(lines)}"
+    parts = synth(lines)
+    durs = [len(s) / sr for s, sr in parts]
+    starts, t = [], LEAD
+    for i, d in enumerate(durs):
+        starts.append(round(t, 3)); t += d + (GAP if i < 7 else 0)
+    ends = [round(s + d, 3) for s, d in zip(starts, durs)]
+    duration = round(ends[7] + TAIL, 3)
+    heard = whisper_words(lines, parts, durs)
+    source = "faster-whisper-base" if heard else "proportional-fallback"
+    captions = []
+    for i in range(8):
+        rel = heard[i] if heard else proportional_words(lines[i]["text"], durs[i])
+        captions.extend(chunk_words([(w, starts[i] + a, starts[i] + b) for w, a, b in rel], ends[i]))
+    print(f"subtitle word timing: {source}, {len(captions)} chunks")
+    spec = {"starts": starts, "ends": ends, "duration": duration, "captions": captions}
+    html = (HERE / "template.html").read_text()
+    (HERE / "index.html").write_text(html.replace("__SPEC__", json.dumps(spec).replace("</", "<\\/")))
+    OUT.mkdir(parents=True, exist_ok=True)
+    vo = np.zeros((int(duration * SR), 2))
+    for i, (samples, sr) in enumerate(parts):
+        place(vo, samples.reshape(-1, 1), sr, starts[i], 1.0)
+    sf.write(OUT / "vo.wav", vo.astype(np.float32), SR)
+    sfx = np.zeros((int(duration * SR), 2))
+    def cue(name, at, gain):
+        data, sr = sf.read(HERE / "sfx" / name, always_2d=True)
+        place(sfx, data.astype(np.float64), sr, at, gain)
+    cue("whoosh_0.wav", 0.15, 0.5)
+    cue("whoosh_0.wav", starts[3] + 0.1, 0.55)
+    cue("ui_pop_0.wav", starts[2] + 0.4, 0.22)
+    cue("ui_pop_1.wav", starts[4] + 0.4, 0.2)
+    cue("ui_pop_2.wav", starts[6] + 0.4, 0.2)
+    cue("whoosh_1.wav", starts[7] + 0.1, 0.4)
+    cue("metal_0.wav", starts[7] + 1.4, 0.16)
+    cue("ui_confirm_0.wav", max(0.0, duration - 1.2), 0.18)
+    sf.write(OUT / "sfx.wav", sfx.astype(np.float32), SR)
+    (OUT / "timing.json").write_text(json.dumps(
+        {"starts": starts, "ends": ends, "duration": duration,
+         "wordTimingSource": source, "captionChunks": len(captions)}, indent=1))
+    print(f"build: duration {duration}s")
+    for i in range(8):
+        print(i, starts[i], ends[i])
+
+if __name__ == "__main__":
+    main()
