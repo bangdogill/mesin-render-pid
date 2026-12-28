@@ -149,7 +149,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # PERLU DICEK DI BROWSER: pin SHA download-artifact mengikuti
       # konvensi repo (workflow lama memakai pin SHA untuk actions).
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: prep-${{ needs.gate.outputs.project_id }}-${{ needs.gate.outputs.sha }}
       - name: Buka bahan + vendor three.js (pola PVI-0003/PVI-0005)
@@ -190,10 +190,10 @@ jobs:
           python-version: '3.12'
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install -r pipeline/requirements.txt
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: prep-${{ needs.gate.outputs.project_id }}-${{ needs.gate.outputs.sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: seg-*-${{ needs.gate.outputs.sha }}
           path: segdl
