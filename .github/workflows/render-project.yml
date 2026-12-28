@@ -113,6 +113,7 @@ jobs:
             PVI-0002) DIR=projects/PVI-0002-gps; OUT=out/PVI-0002-gps.mp4 ;;
             PVI-0003) DIR=projects/PVI-0003-warship-bedah; OUT=out/PVI-0003-warship-bedah.mp4 ;;
           PVI-0004) DIR=projects/PVI-0004-cruise-bedah; OUT=out/PVI-0004-cruise-bedah.mp4 ;;
+            PVI-0005) DIR=projects/PVI-0005-kapal-mengapung; OUT=out/PVI-0005-kapal-mengapung.mp4 ;;
             *) echo "::error::project_id tidak dikenal: $PROJECT_ID"; exit 1 ;;
           esac
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
