@@ -1,164 +1,243 @@
-<!doctype html><html><head><meta charset="utf-8">
+<!doctype html><html lang="en"><head><meta charset="utf-8">
 <style>
-@font-face{font-family:Barlow;src:url(fonts/barlow-condensed-700-normal.woff2)}
-@font-face{font-family:Mono;src:url(fonts/jetbrains-mono-latin-500-normal.woff2)}
-html,body{margin:0;background:#04101e}canvas{display:block;width:1080px;height:1920px}
-</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
-<script>
-const cv=document.getElementById('c'),x=cv.getContext('2d');
-const OR='#FF6B1A',CY='#39d5e8',W='#f4f7fa',MU='#9db4c6';
-const SPEC={"starts": [0, 8, 16, 24, 32, 40, 48, 56], "ends": [7, 15, 23, 31, 39, 47, 55, 63], "duration": 64, "captions": []};
-const subs=[
-"THIS GIANT STEEL SHIP SHOULD SINK. SO WHY DOES IT FLOAT?",
-"A HULL HUNDREDS OF METRES LONG — YET ONLY PART SITS UNDERWATER",
-"OUTSIDE: BOW, HULL, WATERLINE, AND DECKS ABOVE",
-"PULL IT APART: THE HULL IS MOSTLY TRAPPED AIR",
-"GRAVITY PULLS DOWN. BUOYANCY PUSHES UP. EQUAL = FLOAT",
-"IT PUSHES ASIDE A WEIGHT OF WATER EQUAL TO ITSELF",
-"SEALED COMPARTMENTS KEEP THE AIR LOCKED IN",
-"STEEL SINKS. A STEEL HULL FULL OF AIR FLOATS."];
-function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r)}
-function poly(p,f,s){x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=3;x.stroke()}}
-function label(n,name,cap,tx,ty,px,py,align=1){
- x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=2;x.beginPath();x.moveTo(px,py);
- const ex=tx+(align>0?-14:14);x.lineTo(ex,ty+18);x.stroke();
- x.fillStyle=OR;x.beginPath();x.arc(px,py,9,0,7);x.fill();x.strokeStyle='#fff';x.stroke();
- x.textAlign=align>0?'left':'right';
- x.font='700 44px Barlow';x.fillStyle=OR;x.fillText(n,tx,ty);
- const nw=x.measureText(n+' ').width;
- x.fillStyle=W;x.fillText(name,tx+align*nw,ty);
- x.font='500 25px Mono';x.fillStyle=MU;x.fillText(cap,tx,ty+34);
- x.textAlign='left';
+@font-face{font-family:'Barlow';font-weight:700;src:url(fonts/barlow-condensed-700-normal.woff2) format('woff2')}
+@font-face{font-family:'JB';font-weight:500;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}html,body{width:1080px;height:1920px;overflow:hidden;background:#08131d}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(ellipse 90% 55% at 50% 42%,#17344a 0%,#0b1e2e 55%,#060f18 100%)}
+#c{position:absolute;inset:0;width:1080px;height:1920px;display:block}
+#hud{position:absolute;left:56px;top:64px;color:#e9e6e1}
+#hud .eye{font:500 24px 'JB';letter-spacing:.18em;color:#9fb2c1}
+#hud .eye b{color:#FF6B1A;font-weight:500}
+#hud .ttl{font:700 88px/0.95 'Barlow';letter-spacing:.01em;text-transform:uppercase;margin-top:10px}
+#hud .ttl span{color:#FF6B1A}
+#hud .sub{font:500 25px 'JB';letter-spacing:.22em;color:#FF6B1A;margin-top:12px}
+#hud:before{content:'';position:absolute;left:-18px;top:-14px;width:34px;height:34px;border-left:3px solid #FF6B1A;border-top:3px solid #FF6B1A}
+svg{position:absolute;inset:0}
+.lb{position:absolute;left:0;top:0;width:270px;opacity:0;pointer-events:none}
+.lb .n{font:500 25px 'JB';color:#FF6B1A;letter-spacing:.08em}
+.lb .t{font:700 42px/1 'Barlow';color:#f3f1ed;text-transform:uppercase;margin-top:4px}
+.lb .s{font:500 20px 'JB';color:#9fb2c1;margin-top:6px;line-height:1.35}
+#cap{position:absolute;left:90px;right:90px;top:1560px;text-align:center;font:700 58px/1.05 'Barlow';text-transform:uppercase;color:#8b9098}
+#cap b{color:#fff;outline:3px solid #FF6B1A;outline-offset:6px;background:rgba(255,107,26,.18);padding:0 8px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head><body><div id="root">
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="hud"><div class="eye">GIANT SHIP <b>/</b> BEDAH + EXPLODED PVI-0005</div>
+<div class="ttl">WHY DOESN'T<br><span>IT SINK?</span></div>
+<div class="sub">STEEL HULL · TRAPPED AIR · BUOYANCY</div></div>
+<svg id="leads" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+<div id="labels"></div>
+<div id="cap"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const SPEC={"starts":[0,8,16,24,32,40,48,56],"ends":[8,16,24,32,40,48,56,64],"duration":64,"captions":[]};
+const W=1080,H=1920,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+await Promise.all([document.fonts.load('700 88px Barlow'),document.fonts.load('500 24px JB')]);
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
+renderer.setSize(W,H,false);renderer.setPixelRatio(1);renderer.setClearColor(0,0);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x081826,38,95);
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.45;
+const key=new THREE.DirectionalLight(0xfff2df,2.6);key.position.set(-7,13,8);key.castShadow=true;scene.add(key);
+const rim=new THREE.DirectionalLight(0xffb37a,1.3);rim.position.set(9,5,-7);scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xbcd6ea,0x10202e,.55));
+const camera=new THREE.PerspectiveCamera(32,W/H,.5,300);
+
+// ---------- sea ----------
+const seaMat=new THREE.MeshStandardMaterial({color:0x052033,roughness:.95,metalness:0});seaMat.envMapIntensity=.05;
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(180,180,72,72),seaMat);
+sea.rotation.x=-Math.PI/2;sea.position.y=-.02;sea.receiveShadow=true;scene.add(sea);
+const seaPos=sea.geometry.attributes.position,seaBase=seaPos.array.slice();
+// foam wake
+const foamMat=new THREE.MeshBasicMaterial({color:0xdff2f7,transparent:true,opacity:.28});
+const foamGroup=new THREE.Group();scene.add(foamGroup);
+for(let i=0;i<40;i++){const f=new THREE.Mesh(new THREE.PlaneGeometry(.1+Math.random()*.22,.7+Math.random()*1.3),foamMat);
+ f.rotation.x=-Math.PI/2;const side=i%2?1:-1;
+ f.position.set(side*(1.75+Math.random()*.5),.02,-5.6+i*.3);foamGroup.add(f);}
+for(let i=0;i<16;i++){const f=new THREE.Mesh(new THREE.PlaneGeometry(.12+Math.random()*.25,1.2+Math.random()*1.8),foamMat);
+ f.rotation.x=-Math.PI/2;f.rotation.z=(i%2?1:-1)*.42;
+ f.position.set((i%2?1:-1)*(.5+i*.22),.02,6.4+i*.55);foamGroup.add(f);}
+
+// ---------- ship ----------
+const ship=new THREE.Group();scene.add(ship);ship.rotation.y=-.18;
+const M=(c,r=.5,m=.35)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const hullBlack=M(0x1c2733,.42,.45),hullRed=M(0x8a3324,.6,.25),white=M(0xe8e4da,.45,.15),deckM=M(0x5b6a72,.6,.3),
+ dark=M(0x141a20,.5,.4),orange=M(0xe85d17,.5,.2),glass=new THREE.MeshStandardMaterial({color:0x9fd4e8,roughness:.12,metalness:.6,emissive:0xffb45e,emissiveIntensity:.55});
+function hullShape(w,l){const s=new THREE.Shape();
+ s.moveTo(-w/2+.3,-l/2);s.lineTo(w/2-.3,-l/2);s.quadraticCurveTo(w/2,-l/2,w/2,-l/2+.35);
+ s.lineTo(w/2,l*.1);s.quadraticCurveTo(w/2,l*.38,0,l/2);s.quadraticCurveTo(-w/2,l*.38,-w/2,l*.1);
+ s.lineTo(-w/2,-l/2+.35);s.quadraticCurveTo(-w/2,-l/2,-w/2+.3,-l/2);return s;}
+function hullSlab(w,l,t,mat,bev=.03){const g=new THREE.ExtrudeGeometry(hullShape(w,l),{depth:t,bevelEnabled:true,bevelSize:bev,bevelThickness:bev*.8,bevelSegments:3,curveSegments:30});
+ g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mat);m.castShadow=m.receiveShadow=true;return m;}
+function box(w,h,d,mat,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;return m;}
+function cyl(rt,rb,h,mat,x=0,y=0,z=0,seg=20){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);m.castShadow=true;return m;}
+
+const layers=[]; // exploded groups with lift
+function layer(lift){const g=new THREE.Group();g.userData.lift=lift;ship.add(g);layers.push(g);return g;}
+
+// L0 underwater hull (red, tapered stack)
+const L0=layer(0);
+[[2.5,10.6,-1.15],[2.85,11.4,-.78],[3.05,11.9,-.42]].forEach(([w,l,y])=>{const s=hullSlab(w,l,.38,hullRed);s.position.y=y;L0.add(s);});
+const bulb=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),hullRed);bulb.scale.set(.8,.8,1.9);bulb.position.set(0,-.95,-6.05);L0.add(bulb);
+// propeller + rudder
+const prop=new THREE.Group();prop.position.set(0,-.95,5.55);L0.add(prop);
+for(let i=0;i<5;i++){const b=box(.09,.78,.3,M(0xc9973f,.35,.8),0,.42,0);const holder=new THREE.Group();holder.rotation.z=i/5*Math.PI*2;holder.add(b);prop.add(holder);}
+prop.add(cyl(.13,.13,.4,dark,0,0,0)).children;
+L0.add(box(.09,1.0,.55,hullRed,0,-.75,5.95));
+
+// L1 main hull black + waterline stripe + portholes
+const L1=layer(.55);
+const mainHull=hullSlab(3.2,12.2,1.05,hullBlack,.04);mainHull.position.y=-.05;L1.add(mainHull);
+const stripe=hullSlab(3.26,12.26,.14,orange,.02);stripe.position.y=.02;L1.add(stripe);
+for(let i=0;i<15;i++){[-1.62,1.62].forEach(x=>{const p=cyl(.075,.075,.04,glass,x,.62,-4.6+i*.62,14);p.rotation.z=Math.PI/2;L1.add(p);});}
+const deckPlate=hullSlab(3.05,11.9,.16,deckM,.03);deckPlate.position.y=1.0;L1.add(deckPlate);
+
+// L2 containers (cargo = giant ship readability)
+const L2=layer(1.5);
+function contTex(hex){const cv=document.createElement('canvas');cv.width=128;cv.height=64;const g=cv.getContext('2d');
+ g.fillStyle=hex;g.fillRect(0,0,128,64);g.fillStyle='rgba(0,0,0,.28)';
+ for(let x=4;x<128;x+=10)g.fillRect(x,0,3,64);g.fillStyle='rgba(255,255,255,.10)';
+ for(let x=8;x<128;x+=10)g.fillRect(x,0,2,64);
+ const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;return tx;}
+const contCols=['#8a3b22','#1f5570','#2f5d3a','#96762a','#4c3d63','#6e2f2f','#27566b','#7a4a24'];
+for(let row=0;row<5;row++)for(let col=0;col<2;col++)for(let st=0;st<2;st++){
+ const mat=new THREE.MeshStandardMaterial({map:contTex(contCols[(row*2+col+st*3)%8]),roughness:.6,metalness:.25});
+ const c=box(1.26,.6,1.72,mat,-0.67+col*1.34,1.48+st*.64,-4.15+row*1.84);L2.add(c);
 }
-function arrow(ax,ay,bx,by,col,txt){
- x.strokeStyle=col;x.fillStyle=col;x.lineWidth=14;x.lineCap='round';
- x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke();
- const a=Math.atan2(by-ay,bx-ax);x.beginPath();x.moveTo(bx,by);
- x.lineTo(bx-46*Math.cos(a-.45),by-46*Math.sin(a-.45));x.lineTo(bx-46*Math.cos(a+.45),by-46*Math.sin(a+.45));x.closePath();x.fill();
- x.font='700 46px Barlow';x.textAlign='center';x.fillText(txt,(ax+bx)/2,Math.min(ay,by)-26);x.textAlign='left';
+
+// L3 superstructure decks + bridge windows
+const L3=layer(2.6);
+for(let i=0;i<4;i++){const d=box(2.3-i*.14,.5,1.55-i*.08,white,0,1.42+i*.53,4.55);L3.add(d);
+ const win=box(2.0-i*.14,.2,.07,glass,0,1.5+i*.53,3.79+i*.04);L3.add(win);}
+L3.add(box(2.45,.48,1.35,white,0,3.62,4.5));               // bridge
+L3.add(box(2.6,.26,.08,glass,0,3.68,3.8));            // bridge glass
+[-1.5,1.5].forEach(x=>L3.add(box(.45,.3,1.05,white,x,3.52,4.5))); // bridge wings
+
+// L4 funnel + mast + radar
+const L4=layer(3.8);
+const funnel=cyl(.34,.42,1.25,dark,0,4.15,5.35,24);L4.add(funnel);
+L4.add(cyl(.36,.36,.26,orange,0,4.6,5.35,24));
+const mast=cyl(.03,.045,1.35,white,0,4.45,4.15,10);L4.add(mast);
+const radar=box(.8,.06,.15,white,0,5.05,4.15);L4.add(radar);
+L4.add(box(1.0,.05,.05,white,0,4.82,4.15));
+// lifeboats orange
+[-1.72,1.72].forEach(x=>{const lb=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.75,6,14),orange);
+ lb.rotation.x=Math.PI/2;lb.position.set(x*.92,2.5,4.55);lb.castShadow=true;L2.add(lb);});
+// bow details: anchor windlass, railing posts
+L1.add(box(.9,.3,.7,dark,0,1.3,-5.15));
+for(let i=0;i<12;i++){[-1.45,1.45].forEach(x=>L1.add(cyl(.02,.02,.34,white,x,1.32,-4.9+i*.85,6)));}
+
+
+// scale comparator (/bedah hook): tiny tug far behind hero
+const tug=new THREE.Group();tug.position.set(-5.5,0,10.5);tug.rotation.y=.5;scene.add(tug);
+const tugHull=hullSlab(1.1,2.6,.55,M(0x24313d,.5,.4));tugHull.position.y=.05;tug.add(tugHull);
+tug.add(box(.8,.7,.9,white,0,.85,.2));tug.add(box(.84,.22,.94,glass,0,1.05,.2));
+tug.add(cyl(.14,.17,.6,dark,0,1.35,.75,14));
+
+// ---------- interior (bab 7): compartments + ballast ----------
+const interior=new THREE.Group();ship.add(interior);interior.visible=false;
+for(let i=0;i<5;i++){const comp=box(2.5,1.5,1.9,new THREE.MeshStandardMaterial({color:i%2?0x2e6f8e:0x3f7d4e,roughness:.5,transparent:true,opacity:.85}),0,.05,-3.8+i*2.05);interior.add(comp);}
+[-1.15,1.15].forEach(x=>{const bt=cyl(.42,.42,7.5,M(0x3a6ea8,.4,.4),x,-.85,.4,18);bt.rotation.x=Math.PI/2;interior.add(bt);});
+interior.add(box(1.6,1.1,1.8,M(0xc9973f,.4,.7),0,-.1,4.6)); // engine block
+
+// ---------- arrows bab5 ----------
+function arrow(color){const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color});
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1.7,14),mat);g.add(shaft);
+ const head=new THREE.Mesh(new THREE.ConeGeometry(.3,.65,18),mat);head.position.y=1.15;g.add(head);return g;}
+const arrDown=arrow(0xff4444);arrDown.rotation.z=Math.PI;arrDown.position.set(-2.6,4.6,-1);scene.add(arrDown);
+const arrUp=arrow(0x3ddc84);arrUp.position.set(2.6,-.4,-1);scene.add(arrUp);
+// displaced water volume bab6
+const dispVol=new THREE.Mesh(new THREE.BoxGeometry(3.4,1.5,11.6),new THREE.MeshStandardMaterial({color:0x3a9ad8,transparent:true,opacity:.35,roughness:.2}));
+dispVol.position.y=-.75;ship.add(dispVol);dispVol.visible=false;
+// dimension lines bab2
+const dimMat=new THREE.LineBasicMaterial({color:0xFF6B1A});
+function dimLine(a,b){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a),new THREE.Vector3(...b)]);
+ const l=new THREE.Line(g,dimMat);ship.add(l);return l;}
+const dims=[dimLine([-2.1,1.3,-6.1],[-2.1,1.3,6.1]),dimLine([-1.6,1.3,-6.6],[1.6,1.3,-6.6]),dimLine([2.1,-1.3,6.1],[2.1,5.6,6.1])];
+dims.forEach(d=>d.visible=false);
+
+// ---------- labels ----------
+const labelDefs=[
+ {n:'01',t:'Bow',s:'POINTED HULL',p:[0,1.0,-5.9],bab:[3,8],side:-1},
+ {n:'02',t:'Steel hull',s:'HOLLOW SHELL',p:[1.62,.55,-4.2],bab:[1,3,4,8],side:1},
+ {n:'03',t:'Waterline',s:'WHERE SEA MEETS HULL',p:[-1.64,.1,1.2],bab:[3,6,8],side:-1},
+ {n:'04',t:'Decks + cargo',s:'STACKED ABOVE WATER',p:[1.4,2.2,-2.5],bab:[1,3,8],side:1},
+ {n:'05',t:'Trapped air',s:'MOSTLY EMPTY INSIDE',p:[0,.2,.5],bab:[4,7],side:1},
+ {n:'06',t:'Buoyancy',s:'PUSHES UP',p:[2.6,.8,-1],bab:[5],side:1,world:true},
+ {n:'07',t:'Gravity',s:'PULLS DOWN',p:[-2.6,3.6,-1],bab:[5],side:-1,world:true},
+ {n:'08',t:'Displaced water',s:'EQUAL WEIGHT PUSHED ASIDE',p:[1.7,-.8,2.5],bab:[6],side:1},
+ {n:'09',t:'Ballast tanks',s:'LOW + HEAVY = STEADY',p:[1.15,-.85,.4],bab:[7],side:1},
+ {n:'10',t:'Sealed compartments',s:'ONE FLOOD ≠ SINKING',p:[-1.25,.3,-1.7],bab:[7],side:-1},
+];
+const labelsEl=document.getElementById('labels'),leads=document.getElementById('leads');
+labelDefs.forEach(d=>{const el=document.createElement('div');el.className='lb';
+ el.innerHTML=`<div class="n">${d.n}</div><div class="t">${d.t}</div><div class="s">${d.s}</div>`;
+ labelsEl.appendChild(el);d.el=el;
+ d.line=document.createElementNS('http://www.w3.org/2000/svg','line');
+ d.line.setAttribute('stroke','#FF6B1A');d.line.setAttribute('stroke-width','2');d.line.setAttribute('opacity','.85');leads.appendChild(d.line);
+ d.dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ d.dot.setAttribute('r','9');d.dot.setAttribute('fill','#FF6B1A');d.dot.setAttribute('stroke','#fff');d.dot.setAttribute('stroke-width','3');leads.appendChild(d.dot);});
+
+const caps=['THIS GIANT STEEL SHIP <b>SHOULD SINK</b>','A HULL <b>HUNDREDS OF METRES</b> LONG','BOW · HULL · <b>WATERLINE</b> · DECKS','THE SECRET: <b>TRAPPED AIR</b>','GRAVITY DOWN · <b>BUOYANCY UP</b>','IT PUSHES ASIDE <b>ITS OWN WEIGHT</b> IN WATER','<b>SEALED</b> COMPARTMENTS + BALLAST','STEEL SINKS. <b>AIR-FILLED HULL FLOATS.</b>'];
+const capEl=document.getElementById('cap');
+// camera per bab [pos, lookY]
+const cams=[[[27,9,-20],1.9],[[20,5,-15],1.5],[[17,7,-18],1.8],[[19,9.5,-19],2.8],
+ [[17,6.5,-19],1.9],[[18,2.5,-18],.5],[[17.5,7.5,-18],1.3],[[27,9,-20],1.9]];
+
+function render(t){
+ let bab=8;for(let i=0;i<8;i++){if(t<SPEC.ends[i]+(i<7?0.25:0.6)){bab=i+1;break}}
+ const lt=clamp((t-SPEC.starts[bab-1])/Math.max(.1,SPEC.ends[bab-1]-SPEC.starts[bab-1]),0,1)*8;
+ // sea waves
+ for(let i=0;i<seaPos.count;i++){const x=seaBase[i*3],y=seaBase[i*3+1];
+  seaPos.setZ(i,Math.sin(x*.55+t*1.4)*.05+Math.cos(y*.5+t*1.1)*.05);}
+ seaPos.needsUpdate=true;sea.geometry.computeVertexNormals();
+ // ship bob + sail feel
+ ship.position.y=Math.sin(t*.9)*.06;ship.rotation.z=Math.sin(t*.7)*.012;ship.rotation.x=Math.sin(t*.55)*.008;
+ prop.rotation.z=t*6;radar.rotation.y=t*1.6;
+ // exploded amount: bab1 starts separating, bab4 full, bab8 reassemble
+ let ex=0;
+ if(bab===1)ex=smooth(.4,2.2,lt)*.22*(1-smooth(5.5,7.5,lt));
+ if(bab===4)ex=smooth(.5,3,lt)*(1-smooth(6,7.8,lt)*.0);
+ if(bab===8)ex=(1-smooth(.5,3,lt))*.0;
+ layers.forEach(g=>g.position.y=g.userData.lift*ex);
+ interior.visible=(bab===7||bab===4);
+ if(bab===4)interior.position.y=.3*ex;
+ dispVol.visible=(bab===6);
+ seaMat.transparent=(bab===6);seaMat.opacity=bab===6?.45:1;
+ arrDown.visible=arrUp.visible=(bab===5);
+ if(bab===5){arrDown.position.y=4.6+Math.sin(t*2.2)*.18;arrUp.position.y=-.4+Math.sin(t*2.2+Math.PI)*.18;}
+ dims.forEach(d=>d.visible=(bab===2));
+ // camera gerak-tahan-gerak: ease within bab
+ const [cp,ly]=cams[bab-1];const sway=Math.sin(lt/8*Math.PI)*1.1;
+ camera.position.set(cp[0]+sway,cp[1],cp[2]-sway*.4);camera.lookAt(0,ly,0);
+ const cap=SPEC.captions&&SPEC.captions.find(c=>t>=c.start&&t<c.end);
+ capEl.innerHTML=cap?cap.words.map(w=>t>=w.start&&t<w.end?'<b>'+w.w.toUpperCase()+'</b>':w.w.toUpperCase()).join(' '):caps[bab-1];
+ renderer.render(scene,camera);
+ // labels projected
+ const v=new THREE.Vector3();
+ labelDefs.forEach(d=>{
+  const on=d.bab.includes(bab);
+  if(!on){d.el.style.opacity=0;d.line.setAttribute('opacity','0');d.dot.setAttribute('opacity','0');return;}
+  v.set(...d.p);
+  if(!d.world){ship.localToWorld(v);} 
+  if(d.n==='05'&&bab===4)v.y+=1.2*ex;
+  v.project(camera);
+  const sx=(v.x*.5+.5)*W,sy=(-v.y*.5+.5)*H;
+  const lx=clamp(sx+d.side*150,40,W-310),lyy=clamp(sy-150,330,H-620);
+  d.el.style.opacity=1;d.el.style.transform=`translate(${lx}px,${lyy}px)`;
+  d.line.setAttribute('x1',sx);d.line.setAttribute('y1',sy);
+  d.line.setAttribute('x2',lx+(d.side>0?0:270));d.line.setAttribute('y2',lyy+40);
+  d.line.setAttribute('opacity','.85');
+  d.dot.setAttribute('cx',sx);d.dot.setAttribute('cy',sy);d.dot.setAttribute('opacity','1');
+ });
 }
-function ship(o={}){
- const ex=o.explode||0, cut=o.cut||0, heel=o.heel||0;
- x.save();x.translate(540,1010);x.rotate(heel);x.translate(-540,-1010);
- const bob=o.bob||0, dy=bob;
- // hull layers (explode separates vertically)
- const hullY=dy+ex*150, deckY=dy-ex*40, supY=dy-ex*190, contY=dy-ex*110;
- // underwater hull
- poly([[150,1010+hullY],[930,1010+hullY],[855,1245+hullY],[285,1245+hullY]],cut?'rgba(38,84,112,.55)':'#17384e','#7fb2cc');
- // displaced volume shading
- if(o.displaced){poly([[170,1085],[910,1085],[855,1245+hullY],[285,1245+hullY]],'rgba(57,213,232,.30)')}
- // upper hull
- poly([[120,905+deckY],[965,905+deckY],[930,1015+deckY],[150,1015+deckY]],cut?'rgba(90,120,140,.5)':'#8fa8b8','#d7e5ee');
- x.fillStyle=OR;x.fillRect(120,995+deckY,845,14);
- // bow wedge
- poly([[965,905+deckY],[1035,985+deckY],[930,1015+deckY]],'#a9bfce','#d7e5ee');
- // containers
- const cols=['#c8552e','#2e7f9e','#3f9e6b','#b03a4b','#5468b0'];
- for(let r=0;r<3;r++)for(let i=0;i<5;i++){x.fillStyle=cols[(i+r)%5];rr(300+i*118,700+contY-r*62,108,54,4);x.fill();x.strokeStyle='rgba(0,0,0,.35)';x.stroke()}
- // superstructure + funnel + mast
- x.fillStyle='#e8eef2';rr(150,640+supY,150,265,6);x.fill();x.strokeStyle='#9db4c6';x.stroke();
- x.fillStyle='#12303f';for(let r=0;r<5;r++)for(let i=0;i<3;i++)x.fillRect(172+i*42,668+supY+r*44,28,20);
- x.fillStyle='#22303a';rr(185,545+supY,72,100,8);x.fill();x.fillStyle=OR;x.fillRect(185,545+supY,72,20);
- x.strokeStyle='#d7e5ee';x.lineWidth=6;x.beginPath();x.moveTo(925,905+deckY);x.lineTo(925,690+supY);x.stroke();
- x.fillStyle=OR;x.beginPath();x.arc(925,682+supY,10,0,7);x.fill();
- // cutaway compartments
- if(cut){
-   for(let i=0;i<5;i++){const cx=210+i*145;
-     x.fillStyle=i===2?'rgba(57,213,232,.75)':'rgba(255,214,140,.85)';
-     rr(cx,1050+hullY,128,165,6);x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
-     x.fillStyle='#10222f';x.font='500 24px Mono';x.textAlign='center';
-     x.fillText(i===2?'FLOODED':'AIR',cx+64,1145+hullY);x.textAlign='left';}
-   x.fillStyle='rgba(84,104,176,.9)';rr(285,1218+hullY,570,24,6);x.fill();
- }
- x.restore();
-}
-function draw(t){
- let bab=7; for(let i=0;i<8;i++){ if(t<SPEC.ends[i]+(i<7?0.25:0.6)){bab=i;break} }
- const lt=Math.max(0,Math.min(1,(t-SPEC.starts[bab])/Math.max(0.1,SPEC.ends[bab]-SPEC.starts[bab])));
- const ease=Math.min(1,lt*3), bob=Math.sin(t*1.4)*7;
- // bg sky + sea
- let g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#07182b');g.addColorStop(.52,'#0b2c46');g.addColorStop(.56,'#0d3d5c');g.addColorStop(1,'#04101e');
- x.fillStyle=g;x.fillRect(0,0,1080,1920);
- let sg=x.createRadialGradient(880,430,10,880,430,150);sg.addColorStop(0,'rgba(255,190,100,.45)');sg.addColorStop(1,'rgba(255,190,100,0)');x.fillStyle=sg;x.beginPath();x.arc(880,430,150,0,7);x.fill();
- x.fillStyle='rgba(255,205,140,.9)';x.beginPath();x.arc(880,430,58,0,7);x.fill();
- // sea surface + waves
- x.strokeStyle='rgba(120,210,235,.8)';x.lineWidth=4;x.beginPath();
- for(let i=0;i<=1080;i+=20)x.lineTo(i,1085+Math.sin(i/90+t*2)*6);x.stroke();
- x.strokeStyle='rgba(120,210,235,.25)';x.lineWidth=3;
- for(let r=0;r<7;r++){x.beginPath();for(let i=0;i<=1080;i+=30)x.lineTo(i,1160+r*105+Math.sin(i/120+t*1.5+r)*8);x.stroke()}
- const o={bob};
- if(bab===0)o.explode=.45*(1-ease)+.12;
- if(bab===3)o.explode=ease;
- if(bab===5)o.displaced=true;
- if(bab===6)o.cut=1;
- if(bab===7)o.heel=Math.sin(lt*Math.PI*2)*.045;
- ship(o);
- // waterline label line
- x.setLineDash([16,12]);x.strokeStyle=CY;x.lineWidth=3;x.beginPath();x.moveTo(40,1085);x.lineTo(1040,1085);x.stroke();x.setLineDash([]);
- // chapter overlays
- if(bab===1){
-   x.strokeStyle=OR;x.lineWidth=4;
-   x.beginPath();x.moveTo(120,1370);x.lineTo(1035,1370);x.stroke();
-   [120,1035].forEach(px=>{x.beginPath();x.moveTo(px,1340);x.lineTo(px,1400);x.stroke()});
-   label('01','LENGTH','HUNDREDS OF METRES (TYPICAL)',330,1445,575,1370);
-   x.beginPath();x.moveTo(985,905);x.lineTo(985,1245);x.stroke();
-   label('02','DRAFT','KEEL BELOW WATERLINE',700,1310,985,1150);
- }
- if(bab===2){
-   label('01','BOW','CUTS THE WATER',640,760,985,960);
-   label('02','HULL','STEEL SHELL',120,1330,330,1130);
-   label('03','WATERLINE','WHERE SEA MEETS HULL',560,1330,760,1085);
-   label('04','DECKS','CARGO ABOVE WATER',560,470,650,640);
- }
- if(bab===3){
-   label('01','SUPERSTRUCTURE','BRIDGE + CREW',90,420,225,640);
-   label('02','CARGO DECKS','CONTAINERS',600,560,720,600);
-   label('03','HULL SHELL','STEEL AROUND AIR',110,1420,330,1240);
-   label('04','TRAPPED AIR','THE REAL SECRET',560,1420,700,1120);
- }
- if(bab===4){
-   arrow(330,470,330,760,OR,'GRAVITY');
-   arrow(750,1420,750,1130,CY,'BUOYANCY');
-   x.font='700 54px Barlow';x.textAlign='center';x.fillStyle=W;
-   x.fillText('DOWN FORCE  =  UP FORCE',540,1600);x.textAlign='left';
- }
- if(bab===5){
-   label('01','DISPLACED WATER','WEIGHT = SHIP WEIGHT',250,1420,560,1180);
-   label('02','DRAFT','SINKS UNTIL FORCES MATCH',250,1520,880,1240);
- }
- if(bab===6){
-   label('01','WATERTIGHT BULKHEADS','SEALED COMPARTMENTS',90,1420,500,1130);
-   label('02','BALLAST','LOW WEIGHT = STABILITY',90,1540,560,1230);
- }
- if(bab===7){
-   label('01','TRAPPED AIR','LIGHT FOR ITS SIZE',90,470,650,640);
-   label('02','BUOYANCY','PUSHES BACK UP',560,1420,700,1180);
-   label('03','RIGHTING FORCE','ROLLS BACK UPRIGHT',90,1420,330,1130);
- }
- // HUD
- x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;
- x.beginPath();x.moveTo(48,120);x.lineTo(48,48);x.lineTo(150,48);x.stroke();
- x.font='500 27px Mono';x.fillStyle=MU;x.fillText('GIANT SHIP / BEDAH + EXPLODED PVI-0005',64,92);
- x.font='700 92px Barlow';x.fillStyle=W;x.fillText("WHY DOESN'T",64,182);
- x.fillStyle=OR;x.fillText('IT SINK?',64,272);
- x.font='500 28px Mono';x.fillStyle=OR;x.fillText('STEEL · AIR · BUOYANCY',64,322);
- // subtitle karaoke kata-per-kata (timing faster-whisper dari build.py)
- const cap=SPEC.captions.find(c=>t>=c.start&&t<c.end);
- if(cap){
-  x.font='700 58px Barlow';
-  let tw=cap.words.reduce((s,w)=>s+x.measureText(w.w.toUpperCase()+' ').width,0);
-  let sx=540-tw/2; const sy=1740;
-  cap.words.forEach(w=>{const txt=w.w.toUpperCase();const ww=x.measureText(txt+' ').width;
-   if(t>=w.start&&t<w.end){x.strokeStyle=OR;x.lineWidth=4;x.strokeRect(sx-6,sy-52,ww-4,68);x.fillStyle='#fff'}
-   else x.fillStyle=t>=w.end?'#e8eef2':'rgba(200,215,228,.45)';
-   x.textAlign='left';x.fillText(txt,sx,sy);sx+=ww;});
- }
- x.textAlign='left';
-}
-window.__seek=t=>draw(Math.max(0,Math.min(SPEC.duration-0.01,t)));
-window.__ready=false;
 const q=new URLSearchParams(location.search);
-const startT=q.has('bab')?SPEC.starts[+q.get('bab')-1]+1:0;
-draw(startT);
-document.fonts.ready.then(()=>{draw(startT);window.__ready=true});
+const startBab=parseInt(q.get('bab')||'1');
+render(SPEC.starts[startBab-1]+(SPEC.ends[startBab-1]-SPEC.starts[startBab-1])/2);
+window.__seek=(t)=>render(clamp(t,0,SPEC.duration-0.01));
+window.__ready=true;
 </script></body></html>
