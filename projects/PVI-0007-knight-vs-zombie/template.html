@@ -1,0 +1,275 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0a0e16;font-family:DejaVu Sans,sans-serif}
+canvas{display:block}
+#hud{position:absolute;top:0;left:0;width:1080px;z-index:2;color:#fff;padding:64px 56px 0;box-sizing:border-box}
+#bars{display:flex;gap:28px;align-items:flex-start}
+.side{flex:1}
+.side .name{font-weight:900;font-size:44px;letter-spacing:3px;margin-bottom:12px;text-shadow:0 4px 18px rgba(0,0,0,.8)}
+.side.right{text-align:right}
+.bar{height:34px;background:rgba(255,255,255,.14);border:3px solid rgba(255,255,255,.75);border-radius:8px;overflow:hidden;transform:skewX(-14deg)}
+.side.right .bar{transform:skewX(14deg)}
+.fill{height:100%}
+#zombie-fill{margin-left:auto}
+h1{margin:44px 0 0;text-align:center;font-size:118px;font-weight:900;letter-spacing:1px;line-height:.98;
+text-shadow:0 6px 0 #7a2b00,0 14px 44px rgba(0,0,0,.85)}
+h1 .vs{color:#ff8c28;font-size:92px}
+#who{position:absolute;left:0;bottom:84px;width:1080px;text-align:center;z-index:2;color:#fff;
+font-size:76px;font-weight:900;letter-spacing:6px;line-height:1.08;text-shadow:0 5px 0 rgba(0,0,0,.55),0 12px 36px rgba(0,0,0,.9)}
+#who .next{font-size:72px;letter-spacing:6px}
+#who span{color:#ffd27a}
+#pow{position:absolute;left:585px;top:660px;z-index:3;background:#ff8c28;color:#fff;font-size:64px;font-weight:900;letter-spacing:2px;padding:10px 34px;border:6px solid #fff;border-radius:999px;transform:rotate(-8deg);box-shadow:0 14px 40px rgba(0,0,0,.65);opacity:0}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script>window.__SPEC__=__SPEC_JSON__;window.__duration=__DURATION__;</script>
+</head><body>
+<div id="hud">
+  <div id="bars">
+    <div class="side"><div class="name">KNIGHT</div><div class="bar"><div class="fill" id="knight-fill"></div></div></div>
+    <div class="side right"><div class="name">ZOMBIE</div><div class="bar"><div class="fill" id="zombie-fill"></div></div></div>
+  </div>
+  <h1>KNIGHT <span class="vs">vs</span> ZOMBIE</h1>
+</div>
+<div id="pow">POW!</div>
+<div id="who"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// PVI-0007 Knight vs Zombie — 30 dtk, 6 beat x 5 dtk, storyboard
+// still 6/6 diloloskan Hendra 2026-12-29. __seek(t) murni fungsi t
+// (detik absolut): segmen paralel boleh mulai dari frame mana pun.
+const SPEC = window.__SPEC__;
+const DUR = window.__duration;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const lerp = (a, b, u) => a + (b - a) * u;
+const ease = u => { u = clamp01(u); return u * u * (3 - 2 * u); };
+const seg = (t, a, b) => ease((t - a) / (b - a));
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(1080, 1920);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0e16);
+scene.fog = new THREE.Fog(0x0a0e16, 10, 22);
+const camera = new THREE.PerspectiveCamera(34, 1080 / 1920, 0.1, 100);
+
+// Arena + cahaya: sama persis gaya still yang diloloskan.
+function disc(x, color) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(1.85, 64),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 }));
+  m.position.set(x, 2.0, -3.2); scene.add(m);
+  const r = new THREE.Mesh(new THREE.RingGeometry(1.8, 1.87, 96),
+    new THREE.MeshBasicMaterial({ color: 0xff8c28, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+  r.position.copy(m.position); scene.add(r);
+}
+disc(-1.15, 0x24365a); disc(1.15, 0x1d3320);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(7, 64),
+  new THREE.MeshStandardMaterial({ color: 0x141c2a, roughness: 0.55, metalness: 0.25 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.PolarGridHelper(3.4, 12, 6, 64, 0xff8c28, 0x2a3c5c);
+grid.position.y = 0.01; grid.material.transparent = true; grid.material.opacity = 0.4; scene.add(grid);
+const ringLine = new THREE.Mesh(new THREE.RingGeometry(2.55, 2.63, 96),
+  new THREE.MeshBasicMaterial({ color: 0xff8c28, transparent: true, opacity: 0.555, side: THREE.DoubleSide }));
+ringLine.rotation.x = -Math.PI / 2; ringLine.position.y = 0.02; scene.add(ringLine);
+scene.add(new THREE.HemisphereLight(0xbdd4ff, 0x1a140d, 0.9));
+const key = new THREE.DirectionalLight(0xfff1d6, 3.4);
+key.position.set(3, 7, 6); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -5; key.shadow.camera.right = 5;
+key.shadow.camera.top = 6; key.shadow.camera.bottom = -2;
+scene.add(key);
+const rimL = new THREE.DirectionalLight(0xff8c28, 2.6); rimL.position.set(-6, 4, -4); scene.add(rimL);
+const rimR = new THREE.DirectionalLight(0x7CFC9A, 1.8); rimR.position.set(6, 4, -4); scene.add(rimR);
+const fill = new THREE.DirectionalLight(0x6fb7ff, 0.9); fill.position.set(0, 2, 8); scene.add(fill);
+
+// --- petarung: semua klip dimuat, dipilih per t ---
+const fighters = {};
+const loader = new GLTFLoader();
+function loadFighter(name, url, height) {
+  return new Promise((resolve, reject) => {
+    loader.load(url, (gltf) => {
+      const model = gltf.scene;
+      const box = new THREE.Box3().setFromObject(model);
+      model.scale.setScalar(height / box.getSize(new THREE.Vector3()).y);
+      const box2 = new THREE.Box3().setFromObject(model);
+      model.position.set(0, -box2.min.y, 0);
+      const group = new THREE.Group();
+      group.add(model);
+      model.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      scene.add(group);
+      const mixer = new THREE.AnimationMixer(model);
+      const clips = {};
+      for (const c of gltf.animations) {
+        // Nama klip berprefix CharacterArmature| — cocokkan setelah |.
+        const short = c.name.toLowerCase().split('|').pop();
+        const action = mixer.clipAction(c);
+        action.enabled = false;
+        action.play();
+        clips[short] = { action, dur: c.duration };
+      }
+      fighters[name] = { mixer, clips, group, model };
+      resolve();
+    }, undefined, reject);
+  });
+}
+
+// Pose deterministik: satu klip aktif, waktu lokal eksplisit.
+function pose(f, clip, localT) {
+  for (const k in f.clips) f.clips[k].action.enabled = false;
+  const c = f.clips[clip] || f.clips.idle;
+  c.action.enabled = true;
+  c.action.setEffectiveWeight(1);
+  c.action.time = Math.max(0, Math.min(localT, c.dur - 0.001));
+  f.mixer.update(0);
+}
+const loopT = (f, clip, t) => t % f.clips[clip].dur;
+
+// Koreografi. Kontak tinju (detik) dari SPEC.contacts, sama dengan
+// cue SFX di build.py: punch mulai kontak-0.37 (tengah klip Punch
+// 0.733 dtk = pose still yang lolos, tinju menyentuh lawan).
+function choreo(t) {
+  const C = SPEC.contacts; // [6.47, 11.48, 16.37, 17.57, 21.37]
+  const K = { clip: 'idle', lt: 0, x: -0.78, z: 0, rotY: 1.05, rotZ: 0 };
+  const Z = { clip: 'idle', lt: 0, x: 0.78, z: 0, rotY: -1.05, rotZ: 0 };
+  let badge = '', badgeAt = -9, text = '', camZ = 11.4, camY = 2.45, camX = 0;
+  const punch = (who, contact) => {
+    const start = contact - 0.37;
+    if (t >= start && t < start + 0.733) { who.clip = 'punch'; who.lt = t - start; return true; }
+    return false;
+  };
+  const hit = (who, contact, dir) => {
+    if (t >= contact - 0.1 && t < contact + 0.55) {
+      who.clip = 'recievehit'; who.lt = Math.max(0, t - (contact - 0.1));
+      who.x += dir * 0.22 * Math.sin(clamp01((t - contact) / 0.55) * Math.PI);
+      return true;
+    }
+    return false;
+  };
+
+  if (t < 5) { // Beat 1 FACE-OFF: Walk masuk, berhenti berhadapan
+    const u = seg(t, 0, 3.2);
+    K.x = lerp(-2.3, -1.12, u); Z.x = lerp(2.3, 1.12, u);
+    K.rotY = 0.85; Z.rotY = -0.85;
+    if (t < 3.2) { K.clip = 'walk'; K.lt = loopT(fighters.knight, 'walk', t);
+                   Z.clip = 'walk'; Z.lt = loopT(fighters.zombie, 'walk', t + 0.4); }
+    else { K.lt = loopT(fighters.knight, 'idle', t); Z.lt = loopT(fighters.zombie, 'idle', t); }
+    text = 'ROUND 1 — <span>FIGHT!</span>';
+  } else if (t < 10) { // Beat 2 pukulan pertama Knight
+    const u = seg(t, 5, 6.0); K.x = lerp(-1.12, -0.78, u); Z.x = lerp(1.12, 0.78, u);
+    K.lt = loopT(fighters.knight, 'idle', t); Z.lt = loopT(fighters.zombie, 'idle', t);
+    punch(K, C[0]); hit(Z, C[0], 1);
+    badge = 'POW!'; badgeAt = C[0]; text = 'FIRST <span>HIT!</span>';
+  } else if (t < 15) { // Beat 3 Zombie balas
+    K.lt = loopT(fighters.knight, 'idle', t); Z.lt = loopT(fighters.zombie, 'idle', t);
+    punch(Z, C[1]); hit(K, C[1], -1);
+    badge = 'WHAM!'; badgeAt = C[1]; text = 'ZOMBIE <span>STRIKES BACK!</span>';
+  } else if (t < 20) { // Beat 4 combo dua pukulan, kamera lebih dekat
+    const u = seg(t, 15, 16); camZ = lerp(11.4, 10.55, u); camY = lerp(2.45, 2.35, u); camX = lerp(0, 0.25, u);
+    K.x = -0.72; Z.x = 0.74;
+    K.lt = loopT(fighters.knight, 'idle', t); Z.lt = loopT(fighters.zombie, 'idle', t);
+    punch(K, C[2]); hit(Z, C[2], 1);
+    punch(K, C[3]); hit(Z, C[3], 1);
+    badge = t < C[3] - 0.37 ? 'BAM!' : 'COMBO!';
+    badgeAt = t < C[3] - 0.37 ? C[2] : C[3];
+    text = 'KNIGHT <span>COMBO!</span>';
+  } else if (t < 25) { // Beat 5 K.O.: pukulan terakhir, Zombie jatuh rata
+    camZ = 10.55; camY = 2.35; camX = 0.25;
+    K.x = lerp(-0.72, -0.88, seg(t, 20, 21)); Z.x = 0.74;
+    K.lt = loopT(fighters.knight, 'idle', t); Z.lt = loopT(fighters.zombie, 'idle', t);
+    punch(K, C[4]);
+    if (t >= C[4] - 0.1) {
+      // Defeat bawaan hanya lesu: staging rotasi tegak->rata seperti
+      // still beat 5 (group x/z/rotZ menuju pose still yang lolos).
+      const u = seg(t, C[4], C[4] + 1.3);
+      Z.clip = 'defeat'; Z.lt = Math.min((t - C[4]) * 0.8, 2.4);
+      Z.rotZ = lerp(0, -1.52, u);
+      Z.x = lerp(0.74, -1.68, u);
+      Z.z = lerp(0, 0.75, u);
+      Z.rotY = lerp(-1.05, -1.05, u);
+    }
+    text = 'K<span>.</span>O<span>.</span>!';
+  } else { // Beat 6 Victory + WHO'S NEXT (pose still beat 6)
+    const u = seg(t, 25, 26);
+    camZ = lerp(10.55, 11.3, u); camY = lerp(2.35, 2.3, u);
+    K.x = lerp(-0.88, -0.5, u); K.z = lerp(0, -0.25, u); K.rotY = lerp(1.05, 0.3, u);
+    if (t < 25.4) { K.clip = 'idle'; K.lt = loopT(fighters.knight, 'idle', t); }
+    else { K.clip = 'victory'; K.lt = loopT(fighters.knight, 'victory', t - 25.4); }
+    Z.clip = 'defeat'; Z.lt = 2.4; Z.rotZ = -1.52;
+    Z.x = -1.68; Z.z = 0.75; Z.rotY = -1.05;
+    text = 'KNIGHT <span>WINS!</span><br><span class="next">WHO\'S NEXT?</span>';
+  }
+  return { K, Z, badge, badgeAt, text, camX, camY, camZ };
+}
+
+// Health sesuai storyboard, turun sesudah kontak.
+function health(t) {
+  const C = SPEC.contacts;
+  const drop = (from, to, at) => lerp(from, to, seg(t, at, at + 0.45));
+  let k = 100, z = 100;
+  if (t >= C[0]) z = drop(100, 65, C[0]);
+  if (t >= C[1]) k = drop(100, 70, C[1]);
+  if (t >= C[2]) z = drop(65, 45, C[2]);
+  if (t >= C[3]) z = drop(45, 25, C[3]);
+  if (t >= C[4]) z = drop(25, 0, C[4]);
+  return [k, z];
+}
+function fillStyle(v, right) {
+  if (v > 85) return right ? 'linear-gradient(90deg,#7CFC9A,#19c37d)' : 'linear-gradient(90deg,#19c37d,#7CFC9A)';
+  if (v > 67) return 'linear-gradient(90deg,#ffd020,#ffb020)';
+  if (v > 30) return 'linear-gradient(90deg,#ffb020,#ff7a1a)';
+  return 'linear-gradient(90deg,#ff3b30,#c40000)';
+}
+
+const kf = document.getElementById('knight-fill');
+const zf = document.getElementById('zombie-fill');
+const who = document.getElementById('who');
+const pow = document.getElementById('pow');
+let lastText = '';
+
+function apply(fighter, s) {
+  pose(fighter, s.clip, s.lt);
+  fighter.group.position.set(s.x, 0, s.z);
+  fighter.group.rotation.set(0, 0, s.rotZ);
+  fighter.model.rotation.y = s.rotY;
+  fighter.group.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(fighter.group);
+  fighter.group.position.y -= b.min.y; // kontak lantai, tidak melayang
+}
+
+window.__seek = (t) => {
+  t = Math.max(0, Math.min(t, DUR - 0.001));
+  const c = choreo(t);
+  apply(fighters.knight, c.K);
+  apply(fighters.zombie, c.Z);
+  camera.position.set(c.camX, c.camY, c.camZ);
+  camera.lookAt(0, 1.7, 0);
+  const [kh, zh] = health(t);
+  kf.style.width = kh + '%'; kf.style.background = fillStyle(kh, false);
+  zf.style.width = zh + '%'; zf.style.background = fillStyle(zh, true);
+  // Beat 4: health Zombie kritis merah berkedip (fungsi t).
+  zf.style.opacity = (t >= 15 && t < 20 && zh <= 30)
+    ? (Math.sin(t * 10) > 0 ? 1 : 0.35) : 1;
+  zf.style.boxShadow = zh <= 30 && zh > 0 ? '0 0 22px rgba(255,59,48,.95)' : 'none';
+  if (c.text !== lastText) { who.innerHTML = c.text; lastText = c.text; }
+  const bu = (t - c.badgeAt) / 1.15;
+  if (c.badge && bu >= 0 && bu < 1) {
+    pow.textContent = c.badge;
+    pow.style.opacity = bu < 0.75 ? 1 : 1 - (bu - 0.75) / 0.25;
+    const s = 0.7 + 0.3 * ease(bu / 0.18);
+    pow.style.transform = `rotate(-8deg) scale(${s})`;
+  } else pow.style.opacity = 0;
+  renderer.render(scene, camera);
+};
+
+Promise.all([
+  loadFighter('knight', 'assets/knight.glb', 3.3),
+  loadFighter('zombie', 'assets/zombie.glb', 3.3),
+]).then(() => { window.__seek(0); window.__ready = true; })
+  .catch(e => console.error('load error', e));
+</script></body></html>
