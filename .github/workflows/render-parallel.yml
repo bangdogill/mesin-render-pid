@@ -54,6 +54,7 @@ jobs:
           case "$PROJECT_ID" in
             PVI-0005) DIR=projects/PVI-0005-kapal-mengapung; OUT=out/PVI-0005-kapal-mengapung.mp4 ;;
             PVI-0006) DIR=projects/PVI-0006-gedung-kantor-bedah; OUT=out/PVI-0006-gedung-kantor-bedah.mp4 ;;
+            PVI-0007) DIR=projects/PVI-0007-knight-vs-zombie; OUT=out/PVI-0007-knight-vs-zombie.mp4 ;;
             *) echo "::error::project_id $PROJECT_ID belum terdaftar di render-parallel.yml"; exit 1 ;;
           esac
           { echo "sha=$COMMIT_SHA"; echo "project_id=$PROJECT_ID";
@@ -152,11 +153,11 @@ jobs:
           mkdir -p "$DIR/vendor/three/addons/environments" "$DIR/vendor/three/addons/loaders" "$DIR/vendor/three/addons/utils" "$DIR/vendor/libs/draco/gltf"
           cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js "$DIR/vendor/three/"
           cp node_modules/three/examples/jsm/environments/RoomEnvironment.js "$DIR/vendor/three/addons/environments/"
-          if [ -f "$DIR/fetch_asset.py" ]; then
+          if [ -f "$DIR/fetch_asset.py" ] || ls "$DIR"/assets/*.glb >/dev/null 2>&1; then
             cp node_modules/three/examples/jsm/loaders/GLTFLoader.js node_modules/three/examples/jsm/loaders/DRACOLoader.js "$DIR/vendor/three/addons/loaders/"
             cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js node_modules/three/examples/jsm/utils/SkeletonUtils.js "$DIR/vendor/three/addons/utils/"
             cp node_modules/three/examples/jsm/libs/draco/gltf/* "$DIR/vendor/libs/draco/gltf/"
-            python3 "$DIR/fetch_asset.py"
+            if [ -f "$DIR/fetch_asset.py" ]; then python3 "$DIR/fetch_asset.py"; fi
           fi
       - name: Capture 30 frame pertama
         env:
@@ -205,13 +206,13 @@ jobs:
           mkdir -p "$DIR/vendor/three/addons/environments" "$DIR/vendor/three/addons/loaders" "$DIR/vendor/three/addons/utils" "$DIR/vendor/libs/draco/gltf"
           cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js "$DIR/vendor/three/"
           cp node_modules/three/examples/jsm/environments/RoomEnvironment.js "$DIR/vendor/three/addons/environments/"
-          if [ -f "$DIR/fetch_asset.py" ]; then
+          if [ -f "$DIR/fetch_asset.py" ] || ls "$DIR"/assets/*.glb >/dev/null 2>&1; then
             cp node_modules/three/examples/jsm/loaders/GLTFLoader.js node_modules/three/examples/jsm/loaders/DRACOLoader.js "$DIR/vendor/three/addons/loaders/"
             cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js node_modules/three/examples/jsm/utils/SkeletonUtils.js "$DIR/vendor/three/addons/utils/"
             cp node_modules/three/examples/jsm/libs/draco/gltf/* "$DIR/vendor/libs/draco/gltf/"
             # Aset Blendkit Royalty Free: unduh saat run, verifikasi
             # isFree+lisensi+hash, TIDAK masuk repo/artifact publik.
-            python3 "$DIR/fetch_asset.py"
+            if [ -f "$DIR/fetch_asset.py" ]; then python3 "$DIR/fetch_asset.py"; fi
           fi
       - name: Capture segmen bab ${{ matrix.index }} (frame ${{ matrix.start_frame }}-${{ matrix.end_frame }})
         env:
