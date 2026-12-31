@@ -1,0 +1,508 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f2cf9e}canvas{display:block}
+#hud{position:fixed;left:44px;top:36px;color:#fff;font-family:system-ui,sans-serif;
+text-shadow:0 2px 8px rgba(0,0,0,.75)}
+#hud .eyebrow{font:700 19px ui-monospace,monospace;letter-spacing:3px}
+#hud .subline{margin-top:5px;font:800 25px system-ui,sans-serif;color:#ff8a2a;letter-spacing:1px}
+#leaders{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.label{white-space:nowrap;position:fixed;color:#fff;font-family:system-ui,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.85)}
+.label .num{color:#ff8a2a;font:800 24px ui-monospace,monospace;margin-right:9px}
+.label .name{font:800 25px system-ui,sans-serif;letter-spacing:1px}
+.label .cap{display:block;margin-top:3px;font:600 16px ui-monospace,monospace;letter-spacing:2px;opacity:.92}
+#lab1{left:6%;top:30%}
+#lab2{left:58%;top:36%}
+#lab3{left:64%;top:62%}
+#lab4{left:70%;top:70%}
+#sub{position:fixed;left:0;right:0;bottom:34px;text-align:center;font:700 43px system-ui,sans-serif;color:#fff;
+text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)}
+#sub .box{position:relative;display:inline-block;padding:12px 30px}
+#sub .box i{position:absolute;width:22px;height:22px;border:4px solid #ff8a2a}
+#sub .box .tl{left:0;top:0;border-right:0;border-bottom:0}
+#sub .box .tr{right:0;top:0;border-left:0;border-bottom:0}
+#sub .box .bl{left:0;bottom:0;border-right:0;border-top:0}
+#sub .box .br{right:0;bottom:0;border-left:0;border-top:0}
+#sub .on{color:#ff8a2a}
+#sub .kw.on{color:#ff8a2a}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script></head><body>
+<div id="hud"><div class="eyebrow">DESA AIR / EPISODE 1</div>
+<div class="subline">GIMANA DESA DULU DAPAT AIR?</div></div>
+<svg id="leaders" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+<line id="lead1" x1="330" y1="380" x2="520" y2="500" stroke="#ff8a2a" stroke-width="2.5"/>
+<circle id="dot1" cx="520" cy="500" r="8" fill="#ff8a2a"/>
+<line id="lead2" x1="1110" y1="440" x2="980" y2="560" stroke="#ff8a2a" stroke-width="2.5"/>
+<circle id="dot2" cx="980" cy="560" r="8" fill="#ff8a2a"/>
+<line id="lead3" x1="1230" y1="720" x2="1050" y2="830" stroke="#ff8a2a" stroke-width="2.5"/>
+<circle id="dot3" cx="1050" cy="830" r="8" fill="#ff8a2a"/>
+<line id="lead4" x1="1340" y1="800" x2="1200" y2="880" stroke="#ff8a2a" stroke-width="2.5"/>
+<circle id="dot4" cx="1200" cy="880" r="8" fill="#ff8a2a"/>
+</svg>
+<div class="label" id="lab1"><span class="num">01</span><span class="name">SUMBER AIR</span>
+<span class="cap">SUNGAI DI KAKI GUNUNG</span></div>
+<div class="label" id="lab2"><span class="num">02</span><span class="name">TANGGUL BATU</span>
+<span class="cap">TEBING TINGGI, ANTI BANJIR</span></div>
+<div class="label" id="lab3"><span class="num">03</span><span class="name">PALANG IRIGASI</span>
+<span class="cap">TERTUTUP, AIR TERTAHAN</span></div>
+<div class="label" id="lab4"><span class="num">04</span><span class="name">SALURAN KE LADANG</span>
+<span class="cap">KERING, MENUNGGU PINTU DIBUKA</span></div>
+<div id="sub"><span class="box"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>Jawabannya ada di <span class="on">sungai</span> yang posisinya lebih tinggi dari desa.</span></div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+// Scene 1 v3 fokus kit terrain, sanding saluran diperkuat. Gunung/sungai: bentuk terbukti dari
+// 04-contoh-latar/scene-latar-dunia.html (puncak terpisah + ridged noise).
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.10;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xf2cf9e);
+scene.fog=new THREE.Fog(0xecc79b,190,560);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,1200);
+camera.position.set(-58,36,20);camera.lookAt(24,-1,-48);
+const ANIM={mixers:[],gateLeaves:[],gateFoam:[],chanStrips:[],hoes:[],timba:[]};
+const sun=new THREE.DirectionalLight(0xffd9a3,3.6);sun.position.set(-80,105,55);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-190;sun.shadow.camera.right=190;
+sun.shadow.camera.top=190;sun.shadow.camera.bottom=-190;
+sun.shadow.intensity=0.38;sun.shadow.bias=-0.0004;sun.shadow.normalBias=1.4;
+scene.add(sun);scene.add(new THREE.HemisphereLight(0xffe3ba,0x8a6a44,1.45));
+
+const manager=new THREE.LoadingManager();
+const tl=new THREE.TextureLoader(manager);
+const KIT='assets/tekstur/';
+const GROUP={BS:'tanah-dasar',OS:'lumpur',TF:'jejak',WS:'cuaca'};
+function tex(name,rx,ry,srgb=true){
+ const t=tl.load(KIT+(GROUP[name.slice(4,6)]||'tanah-dasar')+'/'+name);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;
+ if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;}
+function pbr(prefix,rx,ry,extra={}){return new THREE.MeshStandardMaterial({
+ map:tex(prefix+'_BaseColor.png',rx,ry),
+ normalMap:tex(prefix+'_Normal.png',rx,ry,false),
+ roughnessMap:tex(prefix+'_Roughness.png',rx,ry,false),
+ roughness:1,metalness:0,...extra});}
+const clamp01=v=>Math.max(0,Math.min(1,v));
+const smooth=v=>{v=clamp01(v);return v*v*(3-2*v);};
+
+// --- Noise deterministik sama keluarga latar terbukti ---
+function hash2(ix,iz){let n=(ix*374761393+iz*668265263)|0;
+ n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+function vnoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
+ const ux=fx*fx*(3-2*fx),uz=fz*fz*(3-2*fz);
+ const a=hash2(ix,iz),b=hash2(ix+1,iz),c=hash2(ix,iz+1),d=hash2(ix+1,iz+1);
+ return a+(b-a)*ux+(c-a)*uz+(a-b-c+d)*ux*uz;}
+function fbm(x,z,oct=4){let v=0,amp=0.5,f=1;
+ for(let i=0;i<oct;i++){v+=amp*vnoise(x*f,z*f);amp*=0.5;f*=2.03;}return v;}
+function ridged(x,z,oct=4){let v=0,amp=0.55,f=1,norm=0;
+ for(let i=0;i<oct;i++){let r=1-Math.abs(2*vnoise(x*f,z*f)-1);r*=r;
+  v+=amp*r;norm+=amp;amp*=0.5;f*=2.11;}return v/norm;}
+function noise(x,z){return fbm(x*0.045+7.3,z*0.045-2.1,3)*2-1;}
+
+// --- Tata: gunung belakang, sungai teras tinggi, ladang kering depan ---
+const peaks=[[-172,-126,50,60],[-114,-144,70,54],[-58,-120,58,48],[-6,-150,78,60],
+ [48,-124,63,50],[104,-142,72,56],[158,-116,53,54],
+ [-86,-100,40,40],[22,-102,45,42],[130,-94,37,38],[-142,-96,35,40]];
+const hills=[[-66,-84,9,32],[58,-80,8,30],[-8,-76,5,26],[96,-72,6,28],[-108,-70,6,30],[16,-88,7,28],[-150,-76,7,30],[150,-74,7,30]];
+const riverZ=x=>-43+8.0*Math.sin(x*0.018+0.4)+2.5*Math.sin(x*0.050);
+const chanX=z=>-3+7*Math.sin(z*0.030+0.5)+3*Math.sin(z*0.073);
+
+function landH(x,z){
+ const ridgeZ=-120+16*Math.sin(x*0.011+0.7)+8*Math.sin(x*0.027);
+ const dz=z-ridgeZ,sigma=dz>0?44:72;
+ const env=Math.exp(-((dz/sigma)**2));
+ let peakH=0;
+ for(const [px,pz,ph,pr] of peaks){
+  const d=Math.hypot(x-px,(z-pz)*1.12),t=Math.max(0,1-d/pr);
+  peakH=Math.max(peakH,ph*Math.pow(t,0.88));}
+ const warp=26*(fbm(x*0.008+3.1,z*0.008-1.4,3)-0.5);
+ const rd=ridged((x+warp)*0.020,(z-warp*0.6)*0.020,4);
+ const rdFine=ridged(x*0.055+9.2,z*0.055-4.7,3);
+ const base=30*env*(0.45+0.75*rd);
+ let hMount=Math.max(peakH*(0.80+0.38*rd),base)+(rd-0.42)*30*env-Math.pow(1-rdFine,3)*7*env;
+ hMount=Math.max(hMount,0);
+ let hHill=0;
+ for(const [px,pz,ph,pr] of hills){
+  const d=Math.hypot(x-px,z-pz),t=Math.max(0,1-d/pr);
+  hHill=Math.max(hHill,ph*Math.pow(t,1.4));}
+ hHill+=noise(x,z)*1.0*smooth(hHill/8);
+ let h=Math.max(hMount,hHill+3.0*smooth((-z-16)/60));
+ // Dataran ladang menurun dari teras sungai (z=-56, ~7m) ke depan (z=70, ~0.4m)
+ const plainH=0.4+6.2*smooth((-z+26)/78)+0.28*noise(x*1.7,z*1.7);
+ const low=smooth((z+58)/26);
+ h=h*(1-low)+plainH*low;
+ // Alur sungai mengukir teras tinggi, berkelok mengikuti riverZ
+ const rDist=Math.abs(z-riverZ(x));
+ h-=2.3*(1-smooth((rDist-3.6)/5.0));
+ // Tanggul anti banjir (Hendra): tebing dua sisi ditinggikan jelas di atas
+ // permukaan air, puncak di rDist~8.6, air duduk di bawah bibir tanggul.
+ // Celah hanya di mulut saluran (bendung+pintu kayu yang mengatur).
+ const cDist0=Math.abs(x-chanX(z));
+ const gateGap=(z>riverZ(x))?(1-smooth((cDist0-3.2)/3.4))*smooth((z+52)/8)*(1-smooth((z+26)/8)):0;
+ const levee=2.9*Math.exp(-(((rDist-8.6)/2.35)**2))+1.15*Math.exp(-(((rDist-6.9)/1.5)**2));
+ h+=levee*(1-gateGap*0.92);
+ // Saluran kering kosong: alur cekung bertebing dari sungai turun ke ladang depan
+ const cDist=Math.abs(x-chanX(z));
+ const chanMask=smooth((z+47)/10)*(1-smooth((z-64)/14));
+ h-=1.05*(1-smooth((cDist-1.7)/2.6))*chanMask;                    // dasar alur
+ h+=0.38*Math.exp(-(((cDist-3.6)/1.15)**2))*chanMask;             // bibir/tebing alur
+ return h;}
+
+// --- Terrain: BS06 dasar, BS07 batu lereng, BS01 retak ladang depan ---
+const groundGeo=new THREE.PlaneGeometry(560,420,460,350);
+groundGeo.rotateX(-Math.PI/2);groundGeo.translate(0,0,-18);
+{const pos=groundGeo.attributes.position;
+ for(let i=0;i<pos.count;i++)pos.setY(i,landH(pos.getX(i),pos.getZ(i)));
+ groundGeo.computeVertexNormals();
+ const nrm=groundGeo.attributes.normal,colors=new Float32Array(pos.count*3);
+ const rockAttr=new Float32Array(pos.count),dryAttr=new Float32Array(pos.count);
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=pos.getY(i),ny=nrm.getY(i);
+  const rock=clamp01(smooth((0.84-ny)/0.20)*0.95+smooth((h-24)/32)*0.6);
+  rockAttr[i]=rock*(1-smooth((z+46)/20));
+  // ladang kering retak dominan depan, memudar ke kaki bukit
+  const dry=smooth((z+34)/30)*smooth((ny-0.80)/0.12)*(1-rock);
+  dryAttr[i]=dry*0.78;
+  let r=1.06,g=0.94,b=0.78;
+  // petak ladang kering beda tint + garis bajak halus
+  const plotA=(x>-72&&x<-14&&z>-18&&z<52)?1:0;
+  const plotB=(x>16&&x<76&&z>-24&&z<46)?1:0;
+  const furrow=0.92+0.08*Math.sin(x*2.4);
+  if(plotA){r*=1.18*furrow;g*=0.94*furrow;b*=0.68;}
+  if(plotB){r*=0.88*furrow;g*=0.76*furrow;b*=0.60;}
+  // dasar saluran kering lebih gelap, bibir lebih terang
+  const cDist=Math.abs(x-chanX(z));
+  const chanMask=smooth((z+47)/10)*(1-smooth((z-64)/14));
+  const bed=(1-smooth((cDist-1.7)/2.6))*chanMask;
+  r+=(0.62-r)*bed*0.75;g+=(0.47-g)*bed*0.75;b+=(0.33-b)*bed*0.75;
+  const lip=Math.exp(-(((cDist-3.6)/1.15)**2))*chanMask;
+  r+=0.10*lip;g+=0.08*lip;b+=0.05*lip;
+  // semak olive kering kaki bukit
+  const scrub=smooth((h-3)/7)*(1-smooth((h-20)/14))*(1-rock)*(1-dry)*0.55;
+  r+=(0.70-r)*scrub;g+=(0.92-g)*scrub;b+=(0.48-b)*scrub;
+  // lereng tinggi abu, puncak salju sangat tipis
+  const pale=smooth((h-38)/20);
+  r+=(1.04-r)*pale;g+=(1.00-g)*pale;b+=(1.02-b)*pale;
+  const snow=smooth((h-54)/10)*smooth((ny-0.30)/0.30)*0.75;
+  r+=(1.85-r)*snow;g+=(1.86-g)*snow;b+=(1.94-b)*snow;
+  colors[i*3]=r;colors[i*3+1]=g;colors[i*3+2]=b;}
+ groundGeo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+ groundGeo.setAttribute('aRock',new THREE.BufferAttribute(rockAttr,1));
+ groundGeo.setAttribute('aDry',new THREE.BufferAttribute(dryAttr,1));}
+const groundMat=pbr('MAT_BS06_Coarse_Brown_Dirt',46,40,
+ {vertexColors:true,normalScale:new THREE.Vector2(0.55,0.55)});
+groundMat.onBeforeCompile=sh=>{
+ sh.uniforms.uRockMap={value:tex('MAT_BS07_Fractured_Rock_Soil_BaseColor.png',46,40)};
+ sh.uniforms.uRockNormal={value:tex('MAT_BS07_Fractured_Rock_Soil_Normal.png',46,40,false)};
+ sh.uniforms.uDryMap={value:tex('MAT_BS01_Dry_Cracked_Earth_BaseColor.png',30,26)};
+ sh.uniforms.uDryNormal={value:tex('MAT_BS01_Dry_Cracked_Earth_Normal.png',30,26,false)};
+ sh.vertexShader='attribute float aRock;attribute float aDry;varying float vRock;varying float vDry;\n'
+  +sh.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\n vRock=aRock;vDry=aDry;');
+ sh.fragmentShader=('uniform sampler2D uRockMap;uniform sampler2D uRockNormal;'
+  +'uniform sampler2D uDryMap;uniform sampler2D uDryNormal;varying float vRock;varying float vDry;\n'
+  +sh.fragmentShader)
+  .replace('#include <map_fragment>',`#ifdef USE_MAP
+   vec4 sampledDiffuseColor=texture2D(map,vMapUv);
+   vec4 dryDiffuseColor=texture2D(uDryMap,vMapUv*0.80);
+   vec4 rockDiffuseColor=texture2D(uRockMap,vMapUv*1.37);
+   vec4 mixed=mix(sampledDiffuseColor,dryDiffuseColor,clamp(vDry,0.0,1.0));
+   diffuseColor*=mix(mixed,rockDiffuseColor,clamp(vRock,0.0,1.0));
+  #endif`)
+  .replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP_TANGENTSPACE
+   vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.0-1.0;
+   vec3 dryN=texture2D(uDryNormal,vNormalMapUv*0.80).xyz*2.0-1.0;
+   vec3 rockN=texture2D(uRockNormal,vNormalMapUv*1.37).xyz*2.0-1.0;
+   mapN.xy*=normalScale;dryN.xy*=normalScale*1.15;rockN.xy*=normalScale*1.7;
+   vec3 blended=mix(mapN,dryN,clamp(vDry,0.0,1.0));
+   normal=normalize(tbn*normalize(mix(blended,rockN,clamp(vRock,0.0,1.0))));
+  #endif`);};
+const ground=new THREE.Mesh(groundGeo,groundMat);
+ground.receiveShadow=true;ground.castShadow=false;scene.add(ground);
+
+// Pita mengikuti alur titik (bantaran + air sungai)
+function drapeStrip(pts,halfW,yOff,mat,vRep,yFn=null){
+ const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],0,p[1])));
+ const seg=300,verts=[],uvs=[],idx=[];
+ for(let i=0;i<=seg;i++){const t=i/seg,p=curve.getPoint(t),tan=curve.getTangent(t);
+  const px=-tan.z,pz=tan.x,pl=Math.hypot(px,pz)||1;
+  for(const s of[-1,1]){const x=p.x+px/pl*s*halfW,z=p.z+pz/pl*s*halfW;
+   const y=yFn?yFn(x,z,t,s):landH(x,z)+yOff;
+   verts.push(x,y,z);uvs.push(s*0.5+0.5,t*vRep);}}
+ for(let i=0;i<seg;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m;}
+
+// Sungai berkelok di teras tinggi: bantaran lumpur BS02 + air beriak OS06
+const riverPts=[];for(let x=-175;x<=175;x+=7)riverPts.push([x,riverZ(x)]);
+const bankStrip=drapeStrip(riverPts,6.3,0,pbr('MAT_BS02_Forest_Humus_Damp',2.0,52,
+ {side:THREE.DoubleSide,color:0xe0b98a,normalScale:new THREE.Vector2(0.4,0.4)}),52,
+ (x,z)=>landH(x,riverZ(x))+2.15);
+bankStrip.receiveShadow=false;
+const riverProfile=riverPts.map(([x,z])=>landH(x,z));
+for(let k=0;k<3;k++)for(let i=1;i<riverProfile.length-1;i++)
+ riverProfile[i]=(riverProfile[i-1]+2*riverProfile[i]+riverProfile[i+1])/4;
+const riverNormal=tex('MAT_OS06_Meandering_Mud_Rivulet_Normal.png',4,84,false);
+const riverMap=tex('MAT_OS06_Meandering_Mud_Rivulet_BaseColor.png',3,64);
+const riverMat=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,
+ uniforms:{uT:{value:1.2}},
+ vertexShader:`varying vec2 vUv;varying vec3 vW;
+  void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;
+  gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`varying vec2 vUv;varying vec3 vW;uniform float uT;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+  void main(){
+   vec2 flow=vec2(vUv.x*5.0,vUv.y*0.55-uT*0.9);
+   float n=noise(flow*2.2)*0.55+noise(flow*5.5+7.0)*0.30+noise(flow*13.0+3.0)*0.15;
+   float ripple=sin((vUv.y*2.6-uT*3.0)+n*9.0)*0.5+0.5;
+   vec3 deep=vec3(0.05,0.36,0.47),shallow=vec3(0.20,0.66,0.72);
+   vec3 col=mix(deep,shallow,n*0.75+ripple*0.25);
+   col+=vec3(1.0,0.92,0.75)*pow(ripple,7.0)*0.35;
+   float edge=smoothstep(0.0,0.10,vUv.x)*smoothstep(1.0,0.90,vUv.x);
+   float foam=(1.0-edge)*step(0.45,noise(vec2(vUv.x*22.0,vUv.y*1.4-uT)));
+   col=mix(col,vec3(0.96,0.99,0.98),foam*0.8);
+   gl_FragColor=vec4(col,0.96);}`});
+const riverWater=drapeStrip(riverPts,6.0,0,riverMat,46,(x,z,t)=>{
+ const f=t*(riverProfile.length-1),i=Math.min(riverProfile.length-2,Math.floor(f));
+ const base=riverProfile[i]+(riverProfile[i+1]-riverProfile[i])*(f-i);
+ return base+2.65;});
+riverWater.renderOrder=3;
+// Buih tepi sungai + garis arus tengah: air terbaca mengalir, bukan pita datar
+const foamMat=new THREE.MeshStandardMaterial({color:0xf6fbfa,transparent:true,opacity:0.32,
+ roughness:0.35,side:THREE.DoubleSide,depthWrite:false,
+ normalMap:riverNormal,normalScale:new THREE.Vector2(1.6,1.6)});
+for(const off of[-5.55,5.55]){
+ const pts=riverPts.map(([x,z])=>[x,z+off]);
+ const f=drapeStrip(pts,0.38,0,foamMat,46,(x,z,t)=>{
+  const ff=t*(riverProfile.length-1),i=Math.min(riverProfile.length-2,Math.floor(ff));
+  return riverProfile[i]+(riverProfile[i+1]-riverProfile[i])*(ff-i)+2.72;});
+ f.renderOrder=4;}
+
+
+
+const GATE_Z=-34.6;
+// Alur saluran berlapis batu menuju ladang (kering di scene 1-3).
+const chanPts=[];for(let z=GATE_Z+1.5;z<=54;z+=3.5)chanPts.push([chanX(z),z]);
+const chanProfile=chanPts.map(([x,z])=>landH(x,z));
+for(let k=0;k<4;k++)for(let i=1;i<chanProfile.length-1;i++)
+ chanProfile[i]=(chanProfile[i-1]+2*chanProfile[i]+chanProfile[i+1])/4;
+function chanY(t,off){const f=t*(chanProfile.length-1),
+ i=Math.min(chanProfile.length-2,Math.floor(f));
+ return chanProfile[i]+(chanProfile[i+1]-chanProfile[i])*(f-i)+off;}
+// Koreksi urutan air (Hendra): palang scene 1-3 TERTUTUP, jadi alur
+// saluran KERING tanah retak BS01, tanpa air biru. Air baru masuk scene 4
+// saat pintu dibuka.
+const dryBedMat=pbr('MAT_BS01_Dry_Cracked_Earth',2,1,
+ {side:THREE.DoubleSide,color:0xf2d3a6,normalScale:new THREE.Vector2(1.1,1.1)});
+const chanDryBed=drapeStrip(chanPts,1.95,0,dryBedMat,34,(x,z,t)=>chanY(t,0.48));
+chanDryBed.renderOrder=2;
+
+// Batu bantaran Bob kusam di tepi sungai dan ladang
+const loader=new GLTFLoader(manager);
+function add(url,x,y,z,ry,s=1){loader.load(url,g=>{
+ g.scene.position.set(x,y,z);g.scene.rotation.y=ry;g.scene.scale.setScalar(s);
+ g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
+  o.material=o.material.clone();o.material.flatShading=true;o.material.roughness=1;
+  o.material.color.multiply(new THREE.Color(0x776855));}});
+ scene.add(g.scene);},undefined,e=>console.error(e));}
+for(const [x,z,s,ry] of[[-34,-37,1.5,0.4],[28,-53,1.7,2.1],[-72,-50,1.4,1.2],[64,-38,1.3,0.8],
+ [-22,26,0.9,2.8],[30,8,1.0,1.7],[-46,-6,1.1,0.2],
+] )
+ add('assets/batu-bantaran.glb',
+  x,landH(x,z)-0.12,z,ry,s);
+// Ember kosong Bob dekat kamera di tepi ladang, terbaca penanda cerita
+loader.load('assets/ember.glb',g=>{
+ const ember=g.scene;
+ ember.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ const ex=15,ez=27;
+ ember.position.set(ex,landH(ex,ez),ez);
+ ember.rotation.y=0.55;ember.scale.setScalar(7.6);
+ scene.add(ember);},undefined,e=>console.error(e));
+
+
+// --- V3 penguatan sanding saluran (Hendra: tanah polos akan longsor) ---
+// Lining batu Bob dua sisi alur, pasak kayu dekat mulut, rumput kit alam
+// di bibir, bendung kecil + pintu kayu Bob di mulut dekat sungai.
+function cloneAt(src,x,y,z,ry,s,tiltZ=0,tint=null){const o=src.clone(true);
+ o.position.set(x,y,z);o.rotation.set(0,ry,tiltZ);o.scale.setScalar(s);
+ o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(tint){m.material=m.material.clone();m.material.flatShading=true;m.material.color.multiply(new THREE.Color(tint));}}});
+ scene.add(o);return o;}
+const chanSlope=z=>(chanX(z+1.5)-chanX(z-1.5))/3;
+function loadProto(url,cb){loader.load(url,g=>cb(g.scene),undefined,e=>console.error(e));}
+loadProto('assets/lining-batu.glb',proto=>{
+ for(let z=-37;z<=49;z+=6.4){const cx=chanX(z),sl=chanSlope(z);
+  const ry=Math.atan2(-1,sl);
+  for(const side of[-1,1]){const x=cx+side*3.05;
+   const v=0.5+0.5*Math.sin(z*12.9898+side*78.233);cloneAt(proto,x,landH(x,z)-0.22+0.1*v,z,ry+(v-0.5)*0.14,1.85+0.4*v,0,0xf2e8da);}}});
+loadProto('assets/pasak-kayu.glb',proto=>{
+ for(let z=-38;z<=-12;z+=4.3){const cx=chanX(z);
+  for(const side of[-1,1]){const x=cx+side*3.35;
+   cloneAt(proto,x,landH(x,z)-0.12,z,side*0.4,2.7,-side*0.10);}}});
+loadProto('assets/palang-irigasi.glb',proto=>{
+ const z=GATE_Z,x=chanX(z);
+ const gate=cloneAt(proto,x,landH(x,z)+0.55,z,Math.atan(chanSlope(z)),1.72);
+ // Daun palang diturunkan rapat menutup mulut saluran (scene 1-3):
+ // air sungai tertahan di balik tanggul/palang, tidak ada celah masuk.
+ gate.traverse(o=>{if(o.name&&o.name.includes('daun')){o.position.y-=0.45;ANIM.gateLeaves.push({o,closed:o.position.y,open:o.position.y+1.75});}});});
+const GRASS='assets/alam/';
+for(const [file,seed] of[['Grass_Common_Tall.gltf',0],['Grass_Wispy_Tall.gltf',1]]){
+ loadProto(GRASS+file,proto=>{
+  for(let z=-36+seed*2.1;z<=50;z+=4.4){const cx=chanX(z);
+   for(const side of[-1,1]){if(((z*7+seed*3+side*5)|0)%3===0)continue;
+    const x=cx+side*(4.7+0.5*Math.sin(z*1.7+seed));
+    cloneAt(proto,x,landH(x,z)-0.06,z+side*0.8,z*1.31+side,1.12);}}});}
+
+
+
+// Sanding tanggul: lining pecahan batu koral/gunung Bob di lereng dalam
+// dua sisi sungai + rumput kit alam di puncak tanggul penahan erosi.
+loadProto('assets/lining-batu.glb',proto=>{
+ for(let x=-118;x<=118;x+=7.4){const rz=riverZ(x);
+  const slope=(riverZ(x+2)-riverZ(x-2))/4, ry=Math.atan2(-slope,1);
+  for(const side of[-1,1]){const z=rz+side*7.9;
+   if(side>0 && Math.abs(x-chanX(z))<6.5) continue; // celah pintu bendung
+   const v=0.5+0.5*Math.sin(x*7.13+side*31.7);
+   cloneAt(proto,x,landH(x,z)-0.85+0.12*v,z,ry+Math.PI/2+(v-0.5)*0.12,1.25+0.3*v,0,0xe9dcc8);
+}}});
+for(const [file,seed] of[['Grass_Common_Tall.gltf',3],['Grass_Wispy_Tall.gltf',4]]){
+ loadProto(GRASS+file,proto=>{
+  for(let x=-112+seed*2;x<=112;x+=5.1){const rz=riverZ(x);
+   for(const side of[-1,1]){const z=rz+side*9.35;
+    if(side>0 && Math.abs(x-chanX(z))<6) continue;
+    if(((x*3+seed+side)|0)%2===0)continue;
+    cloneAt(proto,x,landH(x,z)-0.05,z,x*1.17+side,1.25);}}});}
+
+// Label bedah diproyeksikan dari titik 3D objeknya: titik oranye selalu nempel
+function placeLabels(){
+ const anchors=[
+  {el:'lab1',lead:'lead1',dot:'dot1',p:new THREE.Vector3(46,landH(46,riverZ(46))+3.2,riverZ(46)),dx:40,dy:-235},
+  {el:'lab2',lead:'lead2',dot:'dot2',p:new THREE.Vector3(26,landH(26,riverZ(26)+8.6)+0.4,riverZ(26)+8.6),dx:-470,dy:-95},
+  {el:'lab3',lead:'lead3',dot:'dot3',p:new THREE.Vector3(chanX(-34.6),landH(chanX(-34.6),-34.6)+6.4,-34.6),dx:60,dy:-275},
+  {el:'lab4',lead:'lead4',dot:'dot4',p:new THREE.Vector3(chanX(-6),landH(chanX(-6),-6)+0.7,-6),dx:190,dy:-95}];
+ for(const a of anchors){const v=a.p.clone().project(camera);
+  const x=(v.x*0.5+0.5)*1920,y=(-v.y*0.5+0.5)*1080;
+  const el=document.getElementById(a.el);
+  const lx=Math.max(24,Math.min(1920-24-(el.offsetWidth||340),x+a.dx));
+  const ly=Math.max(120,Math.min(850,y+a.dy));
+  el.style.left=lx+'px';el.style.top=ly+'px';
+  const lead=document.getElementById(a.lead),dot=document.getElementById(a.dot);
+  lead.setAttribute('x1',lx+(a.dx<0?300:0));lead.setAttribute('y1',ly+58);
+  lead.setAttribute('x2',x);lead.setAttribute('y2',y);
+  dot.setAttribute('cx',x);dot.setAttribute('cy',y);}}
+
+// === ANIMASI PVI-0008 (deterministik, murni fungsi t global) ===
+// Framing still lolos Hendra = CAM_STILL pada t=STILL_T; komposisi/isi
+// still tidak diubah, hanya kamera, air, karakter, palang, karaoke.
+const SCENE_IDX=1,SCENE_START=7,SCENE_END=17,STILL_T=12,STILL_P=0.5;
+const CAM_START={pos:[-64, 30, 28],look:[16, 0, -38]};
+const CAM_STILL={pos:[-58, 36, 20],look:[24, -1, -48]};
+const CAM_END={pos:[-50, 39, 12],look:[26, -1, -49]};
+const CAM_ORBIT=false;
+const ease5=s=>{s=clamp01(s);return s*s*s*(s*(s*6-15)+10);};
+function camAt(p){
+ if(CAM_ORBIT){ // orbit pelan mengelilingi sumur (14.2,15), still di tengah
+  const ang=-0.10+0.20*ease5(p),cos=Math.cos(ang),sin=Math.sin(ang);
+  const rot=(x,z)=>[14.2+(x-14.2)*cos-(z-15)*sin,15+(x-14.2)*sin+(z-15)*cos];
+  const [px,pz]=rot(CAM_STILL.pos[0],CAM_STILL.pos[2]);
+  const [lx,lz]=rot(CAM_STILL.look[0],CAM_STILL.look[2]);
+  camera.position.set(px,9.0+1.0*ease5(p),pz);camera.lookAt(lx,CAM_STILL.look[1],lz);return;}
+ let a,b,u;
+ if(p<=STILL_P){a=CAM_START;b=CAM_STILL;u=ease5(STILL_P>0?p/STILL_P:1);}
+ else{a=CAM_STILL;b=CAM_END;u=ease5((p-STILL_P)/(1-STILL_P));}
+ const L=(x,y)=>x+(y-x)*u;
+ camera.position.set(L(a.pos[0],b.pos[0]),L(a.pos[1],b.pos[1]),L(a.pos[2],b.pos[2]));
+ camera.lookAt(L(a.look[0],b.look[0]),L(a.look[1],b.look[1]),L(a.look[2],b.look[2]));}
+// Karaoke: subtitle still dipecah kata; kata aktif oranye mengikuti
+// jendela VO scene (mulai start+0,4, durasi kata proporsional panjang
+// kata). Bila template/build memberi spec (window.__spec atau
+// parent.__SPEC: scenes[i].words[{start,end}] / voStart / voEnd),
+// timing spec yang dipakai.
+const SUB_WORDS=[];
+(function(){const box=document.querySelector('#sub .box');if(!box)return;
+ const text=box.textContent.trim().replace(/\s+/g,' ');
+ [...box.childNodes].forEach(n=>{if(n.nodeType===3||(n.nodeType===1&&n.tagName!=='I'))n.remove();});
+ text.split(' ').forEach((w,i,arr)=>{const s=document.createElement('span');
+  s.className='kw';s.textContent=w;box.appendChild(s);SUB_WORDS.push(s);
+  if(i<arr.length-1)box.appendChild(document.createTextNode(' '));});})();
+function karaoke(t){
+ let start=SCENE_START+0.4,end=SCENE_END-0.3,words=null;
+ try{const spec=window.__spec||(window.parent&&window.parent!==window?window.parent.__SPEC:null);
+  const sc=spec&&((spec.scenes&&spec.scenes[SCENE_IDX])||(spec.chapters&&spec.chapters[SCENE_IDX])||(spec.vo&&spec.vo[SCENE_IDX]));
+  if(sc){if(Array.isArray(sc.words)&&sc.words.length)words=sc.words;
+   const vs=(sc.voStart!==undefined?sc.voStart:(sc.voiceStart!==undefined?sc.voiceStart:sc.start));
+   const ve=(sc.voEnd!==undefined?sc.voEnd:(sc.voiceEnd!==undefined?sc.voiceEnd:sc.end));
+   if(typeof vs==='number')start=(vs===SCENE_START?vs+0.4:vs);
+   if(typeof ve==='number')end=(ve===SCENE_END?ve-0.3:ve);}}catch(e){}
+ let active=-1;
+ if(words){for(let i=0;i<words.length;i++){const ws=(words[i].start!==undefined?words[i].start:words[i].s);
+   if(typeof ws==='number'&&t>=ws)active=i;}}
+ else if(t>=start){const weights=SUB_WORDS.map(s=>Math.max(2,s.textContent.replace(/[^A-Za-z0-9]/g,'').length));
+  const total=weights.reduce((a,b)=>a+b,0),span=Math.max(0.1,end-start);
+  let acc=start;active=SUB_WORDS.length-1;
+  for(let i=0;i<SUB_WORDS.length;i++){const d=span*weights[i]/total;
+   if(t<acc+d){active=i;break;}acc+=d;}}
+ SUB_WORDS.forEach((s,i)=>s.classList.toggle('on',i===active));}
+function animateScene(t){
+ const p=clamp01((t-SCENE_START)/(SCENE_END-SCENE_START));
+ camAt(p);
+ // Air sungai/saluran bergerak: shader uT + offset normal, fungsi t.
+ riverNormal.offset.y=(-(t/3))%1;
+ if(typeof riverMat!=='undefined'&&riverMat.uniforms&&riverMat.uniforms.uT)riverMat.uniforms.uT.value=t;
+ // Karakter: mixer deterministik, pose still persis di STILL_T.
+ for(const m of ANIM.mixers)m.mx.setTime(Math.max(0,m.clip.duration*m.phase+(t-STILL_T)));
+ // Palang + air masuk hanya scene 4; scene 1-3 saluran tetap kering
+ // (tidak ada mesh air saluran), scene 5-6 palang tetap terbuka.
+ if(SCENE_IDX===3){
+  const lift=smooth((p-0.05)/0.30);
+  for(const g of ANIM.gateLeaves)g.o.position.y=g.closed+(g.open-g.closed)*lift;
+  const front=smooth((p-0.12)/0.43);
+  for(const s of ANIM.chanStrips){const total=s.geometry.index.count;
+   s.geometry.setDrawRange(0,Math.floor(front*total/6)*6);}
+  const fo=smooth((p-0.10)/0.25);
+  ANIM.gateFoam.forEach((fm,i)=>{fm.material.opacity=0.80*fo;
+   const k=1+0.06*Math.sin(t*2.3+i*1.31);
+   fm.scale.set(fm.userData.bs.x*k,fm.userData.bs.y*k,1);});
+ }else{
+  ANIM.gateFoam.forEach((fm,i)=>{fm.material.opacity=0.74+0.06*Math.sin(t*2.1+i*1.31);
+   const k=1+0.05*Math.sin(t*1.7+i*1.31);
+   fm.scale.set(fm.userData.bs.x*k,fm.userData.bs.y*k,1);});
+ }
+ // Timba sumur naik-turun kecil (scene 5-6), nol di STILL_T.
+ if(ANIM.timba.length){const amp=SCENE_IDX===4?0.055:0.03;
+  const td=amp*Math.sin((t-STILL_T)*2*Math.PI/3.2);
+  for(const b of ANIM.timba)b.o.position.y=b.y+td;}
+ // Cangkul ikut gerak kecil seirama penggali.
+ ANIM.hoes.forEach((h,i)=>{h.o.rotation.x=h.rx+0.07*Math.sin((t-STILL_T)*2*Math.PI/2.4+i*1.7);});
+ // Panah aliran berdenyut halus (scene 3-4).
+ if(typeof chevMat!=='undefined')chevMat.opacity=0.60+0.20*Math.sin(t*2.6);
+ karaoke(t);
+}
+// Label tidak boleh saling menimpa saat kamera bergerak: label yang
+// bertabrakan digeser turun secukupnya (leader ikut), deterministik.
+// Di framing still label lolos tidak bertabrakan, jadi tidak berubah.
+function deOverlapLabels(){
+ const els=[...document.querySelectorAll('.label')];
+ for(let pass=0;pass<4;pass++){let moved=false;
+  const rects=els.map(el=>({el,r:el.getBoundingClientRect()}));
+  rects.sort((a,b)=>a.r.top-b.r.top);
+  for(let i=0;i<rects.length;i++)for(let j=0;j<i;j++){
+   const a=rects[i],b=rects[j];
+   if(a.r.left<b.r.right+12&&b.r.left<a.r.right+12&&a.r.top<b.r.bottom+8&&b.r.top<a.r.bottom+8){
+    const dy=(b.r.bottom+8)-a.r.top;if(dy<=0)continue;
+    const top=parseFloat(a.el.style.top||a.r.top);
+    const newTop=Math.min(850,top+dy),realDy=newTop-top;if(realDy<=0)continue;
+    a.el.style.top=newTop+'px';
+    const lead=document.getElementById(a.el.id.replace('lab','lead'));
+    if(lead)lead.setAttribute('y1',parseFloat(lead.getAttribute('y1'))+realDy);
+    a.r={left:a.r.left,right:a.r.right,top:a.r.top+realDy,bottom:a.r.bottom+realDy};
+    moved=true;}}
+  if(!moved)break;}}
+window.__seek=function(t){animateScene(t);camera.updateMatrixWorld(true);camera.matrixWorldInverse.copy(camera.matrixWorld).invert();placeLabels();deOverlapLabels();
+ renderer.render(scene,camera);};
+window.__sceneStart=SCENE_START;window.__sceneEnd=SCENE_END;window.__duration=SCENE_END-SCENE_START;
+manager.onLoad=()=>{window.__seek(12);window.__ready=true;};
+window.__info={scene:'Scene 2 v3 palang irigasi + aliran di dalam alur saluran, tanggul anti banjir: sungai berkelok beriak OS06+buih tepi+garis arus+batu sungai, bendung batu pintu kayu, saluran berlapis batu menurun ke ladang kering, HUD bedah, subtitle Indonesia, tanpa rumah/karakter'};
+</script></body></html>

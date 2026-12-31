@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>PVI-0008 Desa Air Episode 1 — Gimana Desa Dulu Dapat Air?</title>
+<style>
+html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#f2cf9e}
+#root{position:relative;width:1920px;height:1080px}
+/* visibility, bukan display:none: scene harus load dengan viewport
+   1920x1080 asli supaya renderer/kamera/label benar sejak awal */
+iframe.scene{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;visibility:hidden}
+iframe.scene.active{visibility:visible;z-index:1}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1920" data-height="1080">
+<iframe class="scene" id="scene1" src="scene1.html" width="1920" height="1080"></iframe>
+<iframe class="scene" id="scene2" src="scene2.html" width="1920" height="1080"></iframe>
+<iframe class="scene" id="scene3" src="scene3.html" width="1920" height="1080"></iframe>
+<iframe class="scene" id="scene4" src="scene4.html" width="1920" height="1080"></iframe>
+<iframe class="scene" id="scene5" src="scene5.html" width="1920" height="1080"></iframe>
+<iframe class="scene" id="scene6" src="scene6.html" width="1920" height="1080"></iframe>
+</div>
+<script>
+// PVI-0008 wrapper: 6 scene iframe, grid waktu global (detik)
+// [0,7,17,29,40,52,60]. __seek(t global) memilih scene aktif dan
+// meneruskan t global ke __seek scene itu. Deterministik: tidak ada
+// jam dinding yang menggerakkan animasi (interval di bawah hanya
+// menunggu load asset untuk __ready).
+const GRID=[0,7,17,29,40,52,60];
+const DEFAULT_SPEC={duration:60,fps:30,width:1920,height:1080,scenes:[
+ {start:0,end:7,text:"Nggak ada pompa, nggak ada pipa. Terus airnya dari mana?"},
+ {start:7,end:17,text:"Jawabannya ada di sungai yang posisinya lebih tinggi dari desa."},
+ {start:17,end:29,text:"Mereka gali saluran yang sedikit menurun, jadi air ngalir sendiri karena gravitasi."},
+ {start:29,end:40,text:"Pintu air ngatur jumlahnya, biar ladang nggak kekeringan atau kebanjiran."},
+ {start:40,end:52,text:"Buat minum, dipakai sumur atau mata air bersih, dijauhkan dari kandang dan limbah."},
+ {start:52,end:60,text:"Satu saluran bisa menghidupi satu desa. Berikutnya: rumah pertama!"}]};
+// build.py boleh mengganti __SPEC_JSON__ dengan JSON timing VO dan
+// __DURATION__ dengan durasi; tanpa build, default spec di atas dipakai.
+const SPEC=(typeof __SPEC_JSON__!=="undefined")?__SPEC_JSON__:DEFAULT_SPEC;
+window.__SPEC=SPEC;
+window.__duration=60;
+document.getElementById('root').dataset.duration=String(window.__duration);
+const frames=[1,2,3,4,5,6].map(i=>document.getElementById('scene'+i));
+let active=-1;
+function sceneIndex(t){
+ if(t>=GRID[6])return 5;
+ for(let i=0;i<6;i++)if(t>=GRID[i]&&t<GRID[i+1])return i;
+ return 0;}
+window.__seek=function(t){
+ t=Math.max(0,Math.min(60,t));
+ const i=sceneIndex(t);
+ if(i!==active){active=i;
+  frames.forEach((f,j)=>f.classList.toggle('active',j===i));}
+ const w=frames[i].contentWindow;
+ if(w&&typeof w.__seek==='function'){w.__spec=SPEC;w.__seek(t);}
+ else console.warn('PVI-0008: scene',i+1,'belum siap saat seek',t);};
+window.__ready=false;
+const wait=setInterval(()=>{
+ const allReady=frames.every(f=>f.contentWindow&&f.contentWindow.__ready===true);
+ if(allReady){clearInterval(wait);
+  frames.forEach(f=>{f.contentWindow.__spec=SPEC;});
+  window.__seek(0);
+  window.__ready=true;}},100);
+</script></body></html>
