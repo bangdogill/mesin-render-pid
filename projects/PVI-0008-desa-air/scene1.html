@@ -3,44 +3,40 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f2cf9e}canvas{display
 #hud{position:fixed;left:44px;top:36px;color:#fff;font-family:system-ui,sans-serif;
 text-shadow:0 2px 8px rgba(0,0,0,.75)}
 #hud .eyebrow{font:700 19px ui-monospace,monospace;letter-spacing:3px}
-#hud .subline{margin-top:5px;font:800 25px system-ui,sans-serif;color:#ff8a2a;letter-spacing:1px}
+#hud .subline{margin-top:5px;font:800 30px system-ui,sans-serif;color:#ffe45c;letter-spacing:1px;text-shadow:2px 2px 0 #1a0f00,-1px -1px 0 #1a0f00,0 3px 10px rgba(0,0,0,.8)}
 #leaders{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-.label{position:fixed;color:#fff;font-family:system-ui,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.85)}
-.label .num{color:#ff8a2a;font:800 24px ui-monospace,monospace;margin-right:9px}
-.label .name{font:800 25px system-ui,sans-serif;letter-spacing:1px}
-.label .cap{display:block;margin-top:3px;font:600 16px ui-monospace,monospace;letter-spacing:2px;opacity:.92}
+.label{position:fixed;color:#fff;font-family:system-ui,sans-serif;background:rgba(24,14,2,.62);padding:14px 20px 16px;border-left:7px solid #ffe45c;border-radius:6px;text-shadow:2px 2px 0 #1a0f00,-1px -1px 0 #1a0f00,0 3px 10px rgba(0,0,0,.85)}
+.label .num{color:#ffe45c;font:800 42px ui-monospace,monospace;margin-right:12px}
+.label .name{font:800 44px system-ui,sans-serif;letter-spacing:1px}
+.label .cap{display:block;margin-top:5px;font:700 27px ui-monospace,monospace;letter-spacing:2px;color:#ffe45c}
 #lab1{left:5.5%;top:50%}
 #lab2{left:57%;top:59%}
 #lab3{left:66%;top:32%}
 #sub{position:fixed;left:0;right:0;bottom:34px;text-align:center;font:700 43px system-ui,sans-serif;color:#fff;
 text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)}
 #sub .box{position:relative;display:inline-block;padding:12px 30px}
-#sub .box i{position:absolute;width:22px;height:22px;border:4px solid #ff8a2a}
+#sub .box i{position:absolute;width:22px;height:22px;border:5px solid #ffe45c}
 #sub .box .tl{left:0;top:0;border-right:0;border-bottom:0}
 #sub .box .tr{right:0;top:0;border-left:0;border-bottom:0}
 #sub .box .bl{left:0;bottom:0;border-right:0;border-top:0}
 #sub .box .br{right:0;bottom:0;border-left:0;border-top:0}
-#sub .on{color:#ff8a2a}
-#sub .kw.on{color:#ff8a2a}
+#sub .on{color:#ffe45c}
+#sub .kw.on{color:#ffe45c}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script></head><body>
-<div id="hud"><div class="eyebrow">DESA AIR / EPISODE 1</div>
-<div class="subline">GIMANA DESA DULU DAPAT AIR?</div></div>
+<div id="hud"><div class="eyebrow">VILLAGE WATER / EPISODE 1</div>
+<div class="subline">HOW DID OLD VILLAGES GET WATER?</div></div>
 <svg id="leaders" viewBox="0 0 1920 1080" preserveAspectRatio="none">
-<line id="lead1" x1="300" y1="575" x2="400" y2="690" stroke="#ff8a2a" stroke-width="2.5"/>
-<circle id="dot1" cx="400" cy="690" r="8" fill="#ff8a2a"/>
-<line id="lead2" x1="1090" y1="665" x2="925" y2="745" stroke="#ff8a2a" stroke-width="2.5"/>
-<circle id="dot2" cx="925" cy="745" r="8" fill="#ff8a2a"/>
-<line id="lead3" x1="1400" y1="390" x2="1535" y2="515" stroke="#ff8a2a" stroke-width="2.5"/>
-<circle id="dot3" cx="1535" cy="515" r="8" fill="#ff8a2a"/>
+<line id="lead1" x1="300" y1="575" x2="400" y2="690" stroke="#ffe45c" stroke-width="4"/>
+<circle id="dot1" cx="400" cy="690" r="8" fill="#ffe45c"/>
+<line id="lead2" x1="1090" y1="665" x2="925" y2="745" stroke="#ffe45c" stroke-width="4"/>
+<circle id="dot2" cx="925" cy="745" r="8" fill="#ffe45c"/>
 </svg>
-<div class="label" id="lab1"><span class="num">01</span><span class="name">LADANG KERING</span>
-<span class="cap">TANAH RETAK, TANPA AIR</span></div>
-<div class="label" id="lab2"><span class="num">02</span><span class="name">PALANG + SALURAN IRIGASI</span>
-<span class="cap">SALURAN KERING, MENUNGGU PINTU DIBUKA</span></div>
-<div class="label" id="lab3"><span class="num">03</span><span class="name">SUNGAI DI TEMPAT TINGGI</span>
-<span class="cap">TEBING TINGGI, ANTI BANJIR</span></div>
-<div id="sub"><span class="box"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>Nggak ada pompa, nggak ada pipa. Terus <span class="on">airnya</span> dari mana?</span></div>
+<div class="label" id="lab1"><span class="num">01</span><span class="name">DRY FIELDS</span>
+<span class="cap">CRACKED EARTH, NO WATER</span></div>
+<div class="label" id="lab2"><span class="num">02</span><span class="name">EMPTY BUCKET</span>
+<span class="cap">NOTHING TO CARRY HOME</span></div>
+<div id="sub"><span class="box"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>No pumps. No pipes. So where did the <span class="on">water</span> come from?</span></div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -54,7 +50,7 @@ document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf2cf9e);
 scene.fog=new THREE.Fog(0xecc79b,190,560);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,1200);
-camera.position.set(24,44,94);camera.lookAt(-6,1,-46);
+camera.position.set(27,12,50);camera.lookAt(-2,2,-40);
 const ANIM={mixers:[],gateLeaves:[],gateFoam:[],chanStrips:[],hoes:[],timba:[]};
 const sun=new THREE.DirectionalLight(0xffd9a3,3.6);sun.position.set(-80,105,55);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -195,16 +191,16 @@ groundMat.onBeforeCompile=sh=>{
   +sh.fragmentShader)
   .replace('#include <map_fragment>',`#ifdef USE_MAP
    vec4 sampledDiffuseColor=texture2D(map,vMapUv);
-   vec4 dryDiffuseColor=texture2D(uDryMap,vMapUv*0.80);
+   vec4 dryDiffuseColor=texture2D(uDryMap,vMapUv*0.30);
    vec4 rockDiffuseColor=texture2D(uRockMap,vMapUv*1.37);
    vec4 mixed=mix(sampledDiffuseColor,dryDiffuseColor,clamp(vDry,0.0,1.0));
    diffuseColor*=mix(mixed,rockDiffuseColor,clamp(vRock,0.0,1.0));
   #endif`)
   .replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP_TANGENTSPACE
    vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.0-1.0;
-   vec3 dryN=texture2D(uDryNormal,vNormalMapUv*0.80).xyz*2.0-1.0;
+   vec3 dryN=texture2D(uDryNormal,vNormalMapUv*0.30).xyz*2.0-1.0;
    vec3 rockN=texture2D(uRockNormal,vNormalMapUv*1.37).xyz*2.0-1.0;
-   mapN.xy*=normalScale;dryN.xy*=normalScale*1.15;rockN.xy*=normalScale*1.7;
+   mapN.xy*=normalScale;dryN.xy*=normalScale*2.2;rockN.xy*=normalScale*1.7;
    vec3 blended=mix(mapN,dryN,clamp(vDry,0.0,1.0));
    normal=normalize(tbn*normalize(mix(blended,rockN,clamp(vRock,0.0,1.0))));
   #endif`);};
@@ -289,6 +285,29 @@ loader.load('assets/ember.glb',g=>{
  ember.rotation.y=0.55;ember.scale.setScalar(7.6);
  scene.add(ember);},undefined,e=>console.error(e));
 
+// Retakan tanah foreground: garis patahan gelap bercabang mengikuti
+// permukaan ladang kering di sekitar ember (detail tanah, bukan objek).
+const crackMat=new THREE.MeshBasicMaterial({color:0x4a2c12,side:THREE.DoubleSide});
+function crackLine(x0,z0,ang,len,w){
+ const pts=[];let x=x0,z=z0,a=ang;
+ for(let i=0;i<=7;i++){pts.push([x,z]);a+=(hash2(i*7+x0|0,i*13+z0|0)-0.5)*0.9;
+  x+=Math.cos(a)*len/7;z+=Math.sin(a)*len/7;}
+ const verts=[],idx=[];
+ pts.forEach(([px,pz],i)=>{
+  const q=pts[Math.min(i+1,7)],dx=q[0]-px,dz=q[1]-pz,pl=Math.hypot(dx,dz)||1;
+  const nx=-dz/pl*w,nz=dx/pl*w;
+  verts.push(px+nx,landH(px+nx,pz+nz)+0.14,pz+nz,px-nx,landH(px-nx,pz-nz)+0.14,pz-nz);
+  if(i<7){const b=i*2;idx.push(b,b+1,b+2,b+1,b+3,b+2);}});
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,crackMat);m.renderOrder=2;scene.add(m);
+ return pts[3];}
+for(const [x,z,a,l] of [[6,34,0.4,15],[20,36,2.6,13],[2,26,-0.5,12],[24,24,3.4,11],
+ [-6,36,0.9,14],[12,42,5.6,12],[30,32,2.2,10],[-12,28,0.2,12],[8,20,1.2,9],[26,42,4.2,11]]){
+ const mid=crackLine(x,z,a,l,0.20);
+ crackLine(mid[0],mid[1],a+0.9,l*0.45,0.12);
+ crackLine(mid[0],mid[1],a-1.0,l*0.4,0.12);}
 
 // --- V3 penguatan sanding saluran (Hendra: tanah polos akan longsor) ---
 // Lining batu Bob dua sisi alur, pasak kayu dekat mulut, rumput kit alam
@@ -357,9 +376,8 @@ function groundAnchor(px,py){
   prev=p;}
  return prev;}
 const S1_ANCHORS=[
- {el:'lab1',lead:'lead1',dot:'dot1',p:groundAnchor(400,690),dx:105.6-400,dy:540-690,sx:300-400,sy:575-690},
- {el:'lab2',lead:'lead2',dot:'dot2',p:groundAnchor(925,745),dx:1094.4-925,dy:637.2-745,sx:1090-925,sy:665-745},
- {el:'lab3',lead:'lead3',dot:'dot3',p:groundAnchor(1535,515),dx:1267.2-1535,dy:345.6-515,sx:1400-1535,sy:390-515}];
+ {el:'lab1',lead:'lead1',dot:'dot1',p:groundAnchor(170,730),dx:-60,dy:-260,sx:180,sy:-120},
+ {el:'lab2',lead:'lead2',dot:'dot2',p:new THREE.Vector3(15,landH(15,27)+2.2,27),dx:230,dy:-310,sx:210,sy:-150}];
 function placeLabels(){
  for(const a of S1_ANCHORS){const v=a.p.clone().project(camera);
   const x=(v.x*0.5+0.5)*1920,y=(-v.y*0.5+0.5)*1080;
@@ -376,7 +394,7 @@ function placeLabels(){
 // Framing still lolos Hendra = CAM_STILL pada t=STILL_T; komposisi/isi
 // still tidak diubah, hanya kamera, air, karakter, palang, karaoke.
 const SCENE_IDX=0,SCENE_START=0,SCENE_END=7,STILL_T=6.2,STILL_P=0.85;
-const CAM_START={pos:[18, 36, 70],look:[-5, 1, -43]};
+const CAM_START={pos:[27, 12, 50],look:[-2, 2, -40]};
 const CAM_STILL={pos:[24, 44, 94],look:[-6, 1, -46]};
 const CAM_END={pos:[24, 44, 94],look:[-6, 1, -46]};
 const CAM_ORBIT=false;
@@ -482,6 +500,6 @@ function deOverlapLabels(){
 window.__seek=function(t){animateScene(t);camera.updateMatrixWorld(true);camera.matrixWorldInverse.copy(camera.matrixWorld).invert();placeLabels();deOverlapLabels();
  renderer.render(scene,camera);};
 window.__sceneStart=SCENE_START;window.__sceneEnd=SCENE_END;window.__duration=SCENE_END-SCENE_START;
-manager.onLoad=()=>{window.__seek(6.2);window.__ready=true;};
-window.__info={scene:'Scene 1 v5 palang irigasi + aliran di dalam alur, tanggul sejalan scene 2: ladang kering retak BS01, saluran berlapis batu+pasak+bendung pintu, sungai berkelok teras tinggi, gunung ridged terbukti, ember Bob, subtitle Indonesia, tanpa rumah/karakter'};
+manager.onLoad=()=>{window.__seek(0.8);window.__ready=true;};
+window.__info={scene:'Scene 1 v5 palang irigasi + aliran di dalam alur, tanggul sejalan scene 2: ladang kering retak BS01, saluran berlapis batu+pasak+bendung pintu, sungai berkelok teras tinggi, gunung ridged terbukti, ember Bob, English subtitles, tanpa rumah/karakter'};
 </script></body></html>

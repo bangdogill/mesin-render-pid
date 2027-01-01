@@ -3,50 +3,42 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f2cf9e}canvas{display
 #hud{position:fixed;left:44px;top:36px;color:#fff;font-family:system-ui,sans-serif;
 text-shadow:0 2px 8px rgba(0,0,0,.75)}
 #hud .eyebrow{font:700 19px ui-monospace,monospace;letter-spacing:3px}
-#hud .subline{margin-top:5px;font:800 25px system-ui,sans-serif;color:#ff8a2a;letter-spacing:1px}
+#hud .subline{margin-top:5px;font:800 30px system-ui,sans-serif;color:#ffe45c;letter-spacing:1px;text-shadow:2px 2px 0 #1a0f00,-1px -1px 0 #1a0f00,0 3px 10px rgba(0,0,0,.8);letter-spacing:1px}
 #leaders{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-.label{white-space:nowrap;position:fixed;color:#fff;font-family:system-ui,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.85)}
-.label .num{color:#ff8a2a;font:800 24px ui-monospace,monospace;margin-right:9px}
-.label .name{font:800 25px system-ui,sans-serif;letter-spacing:1px}
-.label .cap{display:block;margin-top:3px;font:600 16px ui-monospace,monospace;letter-spacing:2px;opacity:.92}
+.label{white-space:nowrap;position:fixed;color:#fff;font-family:system-ui,sans-serif;background:rgba(24,14,2,.62);padding:14px 20px 16px;border-left:7px solid #ffe45c;border-radius:6px;text-shadow:2px 2px 0 #1a0f00,-1px -1px 0 #1a0f00,0 3px 10px rgba(0,0,0,.85)}
+.label .num{color:#ffe45c;font:800 42px ui-monospace,monospace;margin-right:12px}
+.label .name{font:800 44px system-ui,sans-serif;letter-spacing:1px}
+.label .cap{display:block;margin-top:5px;font:700 27px ui-monospace,monospace;letter-spacing:2px;color:#ffe45c}
 #lab1{left:6%;top:30%}
 #lab2{left:58%;top:36%}
 #lab3{left:64%;top:62%}
 #lab4{left:70%;top:70%}
-#sub{position:fixed;left:0;right:0;bottom:34px;text-align:center;font:700 38px system-ui,sans-serif;color:#fff;
+#sub{position:fixed;left:0;right:0;bottom:34px;text-align:center;font:700 43px system-ui,sans-serif;color:#fff;
 text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)}
 #sub .box{position:relative;display:inline-block;padding:12px 30px}
-#sub .box i{position:absolute;width:22px;height:22px;border:4px solid #ff8a2a}
+#sub .box i{position:absolute;width:22px;height:22px;border:5px solid #ffe45c}
 #sub .box .tl{left:0;top:0;border-right:0;border-bottom:0}
 #sub .box .tr{right:0;top:0;border-left:0;border-bottom:0}
 #sub .box .bl{left:0;bottom:0;border-right:0;border-top:0}
 #sub .box .br{right:0;bottom:0;border-left:0;border-top:0}
-#sub .on{color:#ff8a2a}
-#sub .kw.on{color:#ff8a2a}
+#sub .on{color:#ffe45c}
+#sub .kw.on{color:#ffe45c}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script></head><body>
-<div id="hud"><div class="eyebrow">DESA AIR / EPISODE 1</div>
-<div class="subline">GIMANA DESA DULU DAPAT AIR?</div></div>
+<div id="hud"><div class="eyebrow">VILLAGE WATER / EPISODE 1</div>
+<div class="subline">HOW DID OLD VILLAGES GET WATER?</div></div>
 <svg id="leaders" viewBox="0 0 1920 1080" preserveAspectRatio="none">
-<line id="lead1" x1="330" y1="380" x2="520" y2="500" stroke="#ff8a2a" stroke-width="2.5"/>
-<circle id="dot1" cx="520" cy="500" r="8" fill="#ff8a2a"/>
-<line id="lead2" x1="1110" y1="440" x2="980" y2="560" stroke="#ff8a2a" stroke-width="2.5"/>
-<circle id="dot2" cx="980" cy="560" r="8" fill="#ff8a2a"/>
-<line id="lead3" x1="1230" y1="720" x2="1050" y2="830" stroke="#ff8a2a" stroke-width="2.5"/>
-<circle id="dot3" cx="1050" cy="830" r="8" fill="#ff8a2a"/>
-<line id="lead4" x1="0" y1="0" x2="0" y2="0" stroke="#ff8a2a" stroke-width="2.5"/>
-<circle id="dot4" cx="0" cy="0" r="8" fill="#ff8a2a"/>
-<line id="distLine" x1="0" y1="0" x2="0" y2="0" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="10 9" opacity="0.85"/>
+<line id="distLine" x1="0" y1="0" x2="0" y2="0" stroke="#ffe45c" stroke-width="4" stroke-dasharray="14 11" opacity="0.95"/>
+<line id="lead1" x1="330" y1="380" x2="520" y2="500" stroke="#ffe45c" stroke-width="4"/>
+<circle id="dot1" cx="520" cy="500" r="9" fill="#ffe45c" stroke="#1a0f00" stroke-width="2"/>
+<line id="lead2" x1="1110" y1="440" x2="980" y2="560" stroke="#ffe45c" stroke-width="4"/>
+<circle id="dot2" cx="980" cy="560" r="9" fill="#ffe45c" stroke="#1a0f00" stroke-width="2"/>
 </svg>
-<div class="label" id="lab1"><span class="num">01</span><span class="name">AIR MINUM</span>
-<span class="cap">DITIMBA DARI SUMUR</span></div>
-<div class="label" id="lab2"><span class="num">02</span><span class="name">SUMUR BERSIH</span>
-<span class="cap">BATU ALAMI, AIR JERNIH</span></div>
-<div class="label" id="lab3"><span class="num">03</span><span class="name">JAUH DARI LIMBAH</span>
-<span class="cap">KANDANG DI TEPI LAHAN</span></div>
-<div class="label" id="lab4"><span class="num">04</span><span class="name">JALAN SETAPAK</span>
-<span class="cap">NYAMBUNG KE SUMUR, KANDANG, LADANG</span></div>
-<div id="sub"><span class="box"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>Buat minum, dipakai <span class="on">sumur</span> atau mata air bersih, dijauhkan dari kandang dan limbah.</span></div>
+<div class="label" id="lab1"><span class="num">01</span><span class="name">DRINKING WATER</span>
+<span class="cap">FROM THE CLEAN WELL</span></div>
+<div class="label" id="lab2"><span class="num">02</span><span class="name">FAR FROM WASTE</span>
+<span class="cap">ANIMAL PEN AT THE EDGE</span></div>
+<div id="sub"><span class="box"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>For drinking, they used a clean <span class="on">well</span> or spring, far from animal pens and waste.</span></div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -318,7 +310,7 @@ for(const [x,z,s,ry] of[[-34,-37,1.5,0.4],[28,-53,1.7,2.1],[-72,-50,1.4,1.2],[64
 loader.load('assets/ember.glb',g=>{
  const ember=g.scene;
  ember.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
- const ex=17.2,ez=16.9; // v4: ember ikut sumur baru
+ const ex=15.9,ez=18.7; // v4: ember ikut sumur baru
  ember.position.set(ex,landH(ex,ez),ez);
  ember.rotation.y=0.55;ember.scale.setScalar(1.35);
  scene.add(ember);},undefined,e=>console.error(e));
@@ -509,11 +501,11 @@ function addWorker(z,side,phase,ry){
   w.position.set(x,landH(x,16.8)+0.12,16.8);w.rotation.y=ry; // v4: pekerja di tepi halaman sumur baru
   w.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   scene.add(w);
-  const clip=g.animations.find(a=>a.name.endsWith('Idle'));
+  const clip=g.animations.find(a=>a.name.endsWith('PickUp'));
   if(clip){const mx=new THREE.AnimationMixer(w);const act=mx.clipAction(clip);act.play();ANIM.mixers.push({mx,clip,phase:phase});mx.setTime(clip.duration*(phase));}
   // Worker memutar engkol palang (pose menunduk meraih)
  },undefined,e=>console.error(e));}
-addWorker(0,0,0.35,-0.44); // v4: menghadap/3-4 ke kamera
+addWorker(0,0,0.55,-1.57); // revisi: profil menghadap sumur, pose menimba
 
 // Petak ladang persegi panjang tanah kosong (v4): tidak ada bidang
 // lingkaran/oval datar, batas tanah gelap jelas, isi petak tanah cokelat
@@ -622,10 +614,8 @@ loadProto(GRASS+'Flower_3_Group.gltf',proto=>{
 // Label bedah diproyeksikan dari titik 3D objeknya: titik oranye selalu nempel
 function placeLabels(){
  const anchors=[
-  {el:'lab1',lead:'lead1',dot:'dot1',p:new THREE.Vector3(WELL.x,landH(WELL.x,WELL.z)+2.05,WELL.z),dx:-430,dy:-210},
-  {el:'lab2',lead:'lead2',dot:'dot2',p:new THREE.Vector3(WELL.x-1.55,landH(WELL.x,WELL.z)+1.15,WELL.z+0.7),dx:-360,dy:-75},
-  {el:'lab3',lead:'lead3',dot:'dot3',p:new THREE.Vector3(KANDANG.x,landH(KANDANG.x,KANDANG.z)+3.0,KANDANG.z),dx:-250,dy:-190},
-  {el:'lab4',lead:'lead4',dot:'dot4',p:new THREE.Vector3(28,landH(28,11)+0.25,11),dx:170,dy:130}];
+  {el:'lab1',lead:'lead1',dot:'dot1',p:new THREE.Vector3(WELL.x,landH(WELL.x,WELL.z)+2.3,WELL.z),dx:-720,dy:-300},
+  {el:'lab2',lead:'lead2',dot:'dot2',p:new THREE.Vector3(KANDANG.x,landH(KANDANG.x,KANDANG.z)+3.2,KANDANG.z),dx:-420,dy:-260}];
  for(const a of anchors){const v=a.p.clone().project(camera);
   const x=(v.x*0.5+0.5)*1920,y=(-v.y*0.5+0.5)*1080;
   const el=document.getElementById(a.el);
@@ -633,7 +623,7 @@ function placeLabels(){
   const ly=Math.max(120,Math.min(850,y+a.dy));
   el.style.left=lx+'px';el.style.top=ly+'px';
   const lead=document.getElementById(a.lead),dot=document.getElementById(a.dot);
-  lead.setAttribute('x1',lx+(a.dx<0?300:0));lead.setAttribute('y1',ly+58);
+  lead.setAttribute('x1',lx+(a.dx<0?(el.offsetWidth||560):0));lead.setAttribute('y1',ly+70);
   lead.setAttribute('x2',x);lead.setAttribute('y2',y);
   dot.setAttribute('cx',x);dot.setAttribute('cy',y);}}
 function placeDist(){const a=new THREE.Vector3(WELL.x,landH(WELL.x,WELL.z)+1.2,WELL.z).project(camera);
@@ -646,9 +636,9 @@ function placeDist(){const a=new THREE.Vector3(WELL.x,landH(WELL.x,WELL.z)+1.2,W
 // Framing still lolos Hendra = CAM_STILL pada t=STILL_T; komposisi/isi
 // still tidak diubah, hanya kamera, air, karakter, palang, karaoke.
 const SCENE_IDX=4,SCENE_START=40,SCENE_END=52,STILL_T=46,STILL_P=0.5;
-const CAM_START={pos:[7, 8.8, 37],look:[23, 1.2, 9]};
-const CAM_STILL={pos:[7, 9.5, 37],look:[23, 1.2, 9]};
-const CAM_END={pos:[7, 10.2, 37],look:[23, 1.2, 9]};
+const CAM_START={pos:[10, 8.2, 35],look:[25, 1.0, 7]};
+const CAM_STILL={pos:[10, 8.8, 35],look:[25, 1.0, 7]};
+const CAM_END={pos:[10, 9.4, 35],look:[25, 1.0, 7]};
 const CAM_ORBIT=true;
 const ease5=s=>{s=clamp01(s);return s*s*s*(s*(s*6-15)+10);};
 function camAt(p){
@@ -749,9 +739,9 @@ function deOverlapLabels(){
     a.r={left:a.r.left,right:a.r.right,top:a.r.top+realDy,bottom:a.r.bottom+realDy};
     moved=true;}}
   if(!moved)break;}}
-window.__seek=function(t){animateScene(t);camera.updateMatrixWorld(true);camera.matrixWorldInverse.copy(camera.matrixWorld).invert();placeLabels();placeDist();deOverlapLabels();
+window.__seek=function(t){animateScene(t);camera.updateMatrixWorld(true);camera.matrixWorldInverse.copy(camera.matrixWorld).invert();placeLabels();deOverlapLabels();placeDist();
  renderer.render(scene,camera);};
 window.__sceneStart=SCENE_START;window.__sceneEnd=SCENE_END;window.__duration=SCENE_END-SCENE_START;
 manager.onLoad=()=>{window.__seek(46);window.__ready=true;};
-window.__info={scene:'Scene 5 v4 sumur desa (koreksi Hendra: lahan belum ditanami seperti scene 4, petak tanah kosong cokelat tanpa padi/hijau ladang; sumur dipindah ~1 m dari tepi jalan setapak v3 yang tidak diubah): dinding batu setinggi pinggang, atap sirap dua sisi, halaman kerikil kecil, Worker+ember di samping sumur menghadap kamera, kandang jauh garis jarak, HUD bedah, subtitle Indonesia'};
+window.__info={scene:'Scene 5 v4 sumur desa (koreksi Hendra: lahan belum ditanami seperti scene 4, petak tanah kosong cokelat tanpa padi/hijau ladang; sumur dipindah ~1 m dari tepi jalan setapak v3 yang tidak diubah): dinding batu setinggi pinggang, atap sirap dua sisi, halaman kerikil kecil, Worker+ember di samping sumur menghadap kamera, kandang jauh garis jarak, HUD bedah, English subtitles'};
 </script></body></html>

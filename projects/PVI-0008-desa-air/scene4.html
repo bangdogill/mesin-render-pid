@@ -3,45 +3,41 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f2cf9e}canvas{display
 #hud{position:fixed;left:44px;top:36px;color:#fff;font-family:system-ui,sans-serif;
 text-shadow:0 2px 8px rgba(0,0,0,.75)}
 #hud .eyebrow{font:700 19px ui-monospace,monospace;letter-spacing:3px}
-#hud .subline{margin-top:5px;font:800 25px system-ui,sans-serif;color:#ff8a2a;letter-spacing:1px}
+#hud .subline{margin-top:5px;font:800 30px system-ui,sans-serif;color:#ffe45c;letter-spacing:1px;text-shadow:2px 2px 0 #1a0f00,-1px -1px 0 #1a0f00,0 3px 10px rgba(0,0,0,.8);letter-spacing:1px}
 #leaders{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-.label{white-space:nowrap;position:fixed;color:#fff;font-family:system-ui,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.85)}
-.label .num{color:#ff8a2a;font:800 24px ui-monospace,monospace;margin-right:9px}
-.label .name{font:800 25px system-ui,sans-serif;letter-spacing:1px}
-.label .cap{display:block;margin-top:3px;font:600 16px ui-monospace,monospace;letter-spacing:2px;opacity:.92}
+.label{white-space:nowrap;position:fixed;color:#fff;font-family:system-ui,sans-serif;background:rgba(24,14,2,.62);padding:14px 20px 16px;border-left:7px solid #ffe45c;border-radius:6px;text-shadow:2px 2px 0 #1a0f00,-1px -1px 0 #1a0f00,0 3px 10px rgba(0,0,0,.85)}
+.label .num{color:#ffe45c;font:800 42px ui-monospace,monospace;margin-right:12px}
+.label .name{font:800 44px system-ui,sans-serif;letter-spacing:1px}
+.label .cap{display:block;margin-top:5px;font:700 27px ui-monospace,monospace;letter-spacing:2px;color:#ffe45c}
 #lab1{left:6%;top:30%}
 #lab2{left:58%;top:36%}
 #lab3{left:64%;top:62%}
 #lab4{left:70%;top:70%}
-#sub{position:fixed;left:0;right:0;bottom:34px;text-align:center;font:700 38px system-ui,sans-serif;color:#fff;
+#sub{position:fixed;left:0;right:0;bottom:34px;text-align:center;font:700 43px system-ui,sans-serif;color:#fff;
 text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)}
 #sub .box{position:relative;display:inline-block;padding:12px 30px}
-#sub .box i{position:absolute;width:22px;height:22px;border:4px solid #ff8a2a}
+#sub .box i{position:absolute;width:22px;height:22px;border:5px solid #ffe45c}
 #sub .box .tl{left:0;top:0;border-right:0;border-bottom:0}
 #sub .box .tr{right:0;top:0;border-left:0;border-bottom:0}
 #sub .box .bl{left:0;bottom:0;border-right:0;border-top:0}
 #sub .box .br{right:0;bottom:0;border-left:0;border-top:0}
-#sub .on{color:#ff8a2a}
-#sub .kw.on{color:#ff8a2a}
+#sub .on{color:#ffe45c}
+#sub .kw.on{color:#ffe45c}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script></head><body>
-<div id="hud"><div class="eyebrow">DESA AIR / EPISODE 1</div>
-<div class="subline">GIMANA DESA DULU DAPAT AIR?</div></div>
+<div id="hud"><div class="eyebrow">VILLAGE WATER / EPISODE 1</div>
+<div class="subline">HOW DID OLD VILLAGES GET WATER?</div></div>
 <svg id="leaders" viewBox="0 0 1920 1080" preserveAspectRatio="none">
-<line id="lead1" x1="330" y1="380" x2="520" y2="500" stroke="#ff8a2a" stroke-width="2.5"/>
-<circle id="dot1" cx="520" cy="500" r="8" fill="#ff8a2a"/>
-<line id="lead2" x1="1110" y1="440" x2="980" y2="560" stroke="#ff8a2a" stroke-width="2.5"/>
-<circle id="dot2" cx="980" cy="560" r="8" fill="#ff8a2a"/>
-<line id="lead3" x1="1230" y1="720" x2="1050" y2="830" stroke="#ff8a2a" stroke-width="2.5"/>
-<circle id="dot3" cx="1050" cy="830" r="8" fill="#ff8a2a"/>
+<line id="lead1" x1="330" y1="380" x2="520" y2="500" stroke="#ffe45c" stroke-width="4"/>
+<circle id="dot1" cx="520" cy="500" r="8" fill="#ffe45c"/>
+<line id="lead2" x1="1110" y1="440" x2="980" y2="560" stroke="#ffe45c" stroke-width="4"/>
+<circle id="dot2" cx="980" cy="560" r="8" fill="#ffe45c"/>
 </svg>
-<div class="label" id="lab1"><span class="num">01</span><span class="name">PINTU AIR</span>
-<span class="cap">DAUN TERANGKAT, AIR MASUK</span></div>
-<div class="label" id="lab2"><span class="num">02</span><span class="name">WARGA MERAYAKAN</span>
-<span class="cap">ENGKOL DIPUTAR, PINTU TERANGKAT</span></div>
-<div class="label" id="lab3"><span class="num">03</span><span class="name">KE LADANG</span>
-<span class="cap">TIDAK KEKERINGAN, TIDAK BANJIR</span></div>
-<div id="sub"><span class="box"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>Pintu air <span class="on">ngatur</span> jumlahnya, biar ladang nggak kekeringan atau kebanjiran.</span></div>
+<div class="label" id="lab1"><span class="num">01</span><span class="name">SLUICE GATE</span>
+<span class="cap">OPENED, WATER FLOWS IN</span></div>
+<div class="label" id="lab2"><span class="num">02</span><span class="name">VILLAGERS CELEBRATE</span>
+<span class="cap">THE CHANNEL THEY DUG</span></div>
+<div id="sub"><span class="box"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>The sluice gate <span class="on">controlled</span> the flow, keeping the fields from drying out or flooding.</span></div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -399,13 +395,12 @@ const arrowFrag=`varying vec2 vUv;varying float vEdge;
   col+=vec3(0.22,0.12,0.02)*smoothstep(0.82,1.0,vEdge);
   float a=0.90-0.10*vEdge;
   gl_FragColor=vec4(col,a);}`;
-const arrowMat=new THREE.ShaderMaterial({vertexShader:arrowVert,fragmentShader:arrowFrag,
- transparent:true,side:THREE.DoubleSide,depthWrite:false});
+const arrowMat=new THREE.MeshBasicMaterial({color:0xffd21f,transparent:true,opacity:0.96,side:THREE.DoubleSide,depthWrite:false});
 const arrowEdgeMat=new THREE.MeshBasicMaterial({color:0xffa63d,transparent:true,
  opacity:0.38,side:THREE.DoubleSide,depthWrite:false});
 const arrowShadowMat=new THREE.MeshBasicMaterial({color:0x381a00,transparent:true,
  opacity:0.20,side:THREE.DoubleSide,depthWrite:false});
-const chevMat=new THREE.MeshBasicMaterial({color:0xffd9a0,transparent:true,
+const chevMat=new THREE.MeshBasicMaterial({color:0x2a1600,transparent:true,
  opacity:0.75,side:THREE.DoubleSide,depthWrite:false});
 
 // titik tengah panah pada posisi z: mengikuti alur saluran, melengkung naik
@@ -491,10 +486,8 @@ function addFlowArrow(z0,z1,width,lift0,lift1,arc){
  addChevrons(z0,z1,width,lift0,lift1,arc);}
 
 // 4 panah seperti referensi: pertama turun dari palang, lalu melompat ke hilir
-addFlowArrow(-37.5,-30.0,1.40,7.6,3.8,0.7);
-addFlowArrow(-26.5,-17.5,2.30,3.6,3.1,1.2);
-addFlowArrow(-13.5, -2.5,3.00,3.5,3.0,1.6);
-addFlowArrow(  0.5, 12.5,3.30,3.7,3.1,1.6);
+addFlowArrow(-37.5,-31.5,1.05,7.2,3.4,0.5);
+addFlowArrow(-24.0,-16.5,1.55,3.0,2.6,0.9);
 // tumpukan tanah galian + batu koral di tepi (batu Bob ditint cokelat/abu)
 loadProto('assets/batu-bantaran.glb',proto=>{
  for(const [dx,z,sc,tint] of[[6.2,4,1.5,0x9a7a55],[-6.0,14,1.3,0x8a6a48],[6.8,18,1.1,0xd8cbb4],[-6.4,24,1.2,0xd8cbb4],[7.4,-2,0.9,0xd8cbb4]]){
@@ -538,19 +531,22 @@ function warga(file,x,z,ry,targetH,clipName,phase,shirt,hat){
   o.position.set(x,landH(x,z)-box.min.y*sc,z);o.rotation.y=ry;
   scene.add(o);
   const clip=g.animations.find(a=>a.name.endsWith(clipName));
-  if(clip){const mx=new THREE.AnimationMixer(o);const act=mx.clipAction(clip);act.play();ANIM.mixers.push({mx,clip,phase:phase});mx.setTime(clip.duration*(phase));}
+  if(clip){const mx=new THREE.AnimationMixer(o);const act=mx.clipAction(clip);act.play();ANIM.mixers.push({mx,clip,phase:phase,obj:o,baseY:o.position.y,baseRy:ry,jump:clipName==='Victory'});mx.setTime(clip.duration*(phase));}
  },undefined,e=>console.error(e));}
 // warga berkumpul rapat dekat palang (revisi Hendra v4): dua tepi saluran,
 // MENGHADAP KAMERA (wajah terbaca), pose Victory tangan terangkat merayakan.
 // Kamera di (-26.5,13,-7): tepi timur ry~-0.9, tepi barat ry~-0.6, variasi 3/4.
-warga('Casual_Female.glb',chanX(-29)+7.4,-29,-0.75,1.65,'Victory',0.45,0xc0392b);
-warga('Casual_Male.glb',chanX(-27.5)+7.2,-27.5,-1.05,1.75,'Victory',0.65,0x2471a3);
-warga('Worker_Female.glb',chanX(-25)+7.0,-25,-0.85,1.68,'Victory',0.35,0x7d9b4a,0xd9a441);
-warga('Casual2_Female.glb',chanX(-22.5)+7.1,-22.5,-1.10,1.62,'Victory',0.3,0xd4822a);
-warga('OldClassy_Male.glb',chanX(-29)-5.6,-29,-0.45,1.72,'Idle',0.5,0xe8e0cc,0x2c2c34);
-warga('Casual_Male.glb',chanX(-26)-5.9,-26,-0.70,1.74,'Victory',0.55,0xd9a441);
-warga('Casual_Female.glb',chanX(-23.5)-5.5,-23.5,-0.50,1.63,'Victory',0.75,0x1a7a6e);
-warga('Casual2_Female.glb',chanX(-21)-5.7,-21,-0.75,1.38,'Victory',0.6,0x8e44ad);
+// Revisi kritik: warga TIDAK berjejer kaku — busur menyebar dua tepi
+// saluran, jarak/depth bervariasi, semua Victory fase beda + lompat
+// kecil beda fase (di animateScene), tetap menghadap kamera.
+warga('Casual_Female.glb',chanX(-30)+8.6,-30,-0.70,1.65,'Victory',0.15,0xc0392b);
+warga('Casual_Male.glb',chanX(-27)+6.4,-27,-1.05,1.75,'Victory',0.55,0x2471a3);
+warga('Worker_Female.glb',chanX(-24.5)+8.2,-24.5,-0.85,1.68,'Victory',0.85,0x7d9b4a,0xd9a441);
+warga('Casual2_Female.glb',chanX(-21.5)+6.2,-21.5,-1.15,1.62,'Victory',0.35,0xd4822a);
+warga('OldClassy_Male.glb',chanX(-30.5)-6.8,-30.5,-0.45,1.72,'Victory',0.70,0xe8e0cc,0x2c2c34);
+warga('Casual_Male.glb',chanX(-27.5)-5.2,-27.5,-0.75,1.74,'Victory',0.25,0xd9a441);
+warga('Casual_Female.glb',chanX(-24)-7.0,-24,-0.50,1.63,'Victory',0.95,0x1a7a6e);
+warga('Casual2_Female.glb',chanX(-20.5)-5.4,-20.5,-0.85,1.60,'Victory',0.50,0x8e44ad);
 // ember di samping warga bawa barang tepi barat
 loader.load('assets/ember.glb',g=>{
  const e=g.scene;e.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
@@ -569,9 +565,8 @@ loadProto(GRASS+'Grass_Common_Tall.gltf',proto=>{
 // Label bedah diproyeksikan dari titik 3D objeknya: titik oranye selalu nempel
 function placeLabels(){
  const anchors=[
-  {el:'lab1',lead:'lead1',dot:'dot1',p:new THREE.Vector3(chanX(-34.6),landH(chanX(-34.6),-34.6)+4.4,-34.6),dx:170,dy:-95},
-  {el:'lab2',lead:'lead2',dot:'dot2',p:new THREE.Vector3(chanX(-26)+7.2,landH(chanX(-26)+7.2,-26)+2.2,-26),dx:170,dy:-190},
-  {el:'lab3',lead:'lead3',dot:'dot3',p:new THREE.Vector3(chanX(-12),landH(chanX(-12),-12)+1.0,-12),dx:-780,dy:10}];
+  {el:'lab1',lead:'lead1',dot:'dot1',p:new THREE.Vector3(chanX(-34.6),landH(chanX(-34.6),-34.6)+4.4,-34.6),dx:-760,dy:-170},
+  {el:'lab2',lead:'lead2',dot:'dot2',p:new THREE.Vector3(chanX(-26)+7.2,landH(chanX(-26)+7.2,-26)+2.2,-26),dx:210,dy:-230}];
  for(const a of anchors){const v=a.p.clone().project(camera);
   const x=(v.x*0.5+0.5)*1920,y=(-v.y*0.5+0.5)*1080;
   const el=document.getElementById(a.el);
@@ -579,7 +574,7 @@ function placeLabels(){
   const ly=Math.max(120,Math.min(850,y+a.dy));
   el.style.left=lx+'px';el.style.top=ly+'px';
   const lead=document.getElementById(a.lead),dot=document.getElementById(a.dot);
-  lead.setAttribute('x1',lx+(a.dx<0?300:0));lead.setAttribute('y1',ly+58);
+  lead.setAttribute('x1',lx+(a.dx<0?(el.offsetWidth||560):0));lead.setAttribute('y1',ly+70);
   lead.setAttribute('x2',x);lead.setAttribute('y2',y);
   dot.setAttribute('cx',x);dot.setAttribute('cy',y);}}
 
@@ -588,7 +583,7 @@ function placeLabels(){
 // still tidak diubah, hanya kamera, air, karakter, palang, karaoke.
 const SCENE_IDX=3,SCENE_START=29,SCENE_END=40,STILL_T=34.5,STILL_P=0.5;
 const CAM_START={pos:[-23, 11, -12],look:[-6, 2.5, -30]};
-const CAM_STILL={pos:[-26.5, 13, -7],look:[-4, 2, -27.5]};
+const CAM_STILL={pos:[-23.5, 11.5, -9],look:[-4, 2, -27.5]};
 const CAM_END={pos:[-25, 14.5, -1],look:[-3.5, 1.5, -23]};
 const CAM_ORBIT=false;
 const ease5=s=>{s=clamp01(s);return s*s*s*(s*(s*6-15)+10);};
@@ -642,7 +637,10 @@ function animateScene(t){
  riverNormal.offset.y=(-(t/3))%1;
  if(typeof riverMat!=='undefined'&&riverMat.uniforms&&riverMat.uniforms.uT)riverMat.uniforms.uT.value=t;
  // Karakter: mixer deterministik, pose still persis di STILL_T.
- for(const m of ANIM.mixers)m.mx.setTime(Math.max(0,m.clip.duration*m.phase+(t-STILL_T)));
+ for(const m of ANIM.mixers){m.mx.setTime(Math.max(0,m.clip.duration*m.phase+(t-STILL_T)));
+  if(m.jump&&m.obj){const ph=m.phase*6.28+(t-STILL_T)*3.4;
+   m.obj.position.y=m.baseY+Math.max(0,Math.sin(ph))*0.22;
+   m.obj.rotation.y=m.baseRy+0.10*Math.sin(ph*0.5);}}
  // Palang + air masuk hanya scene 4; scene 1-3 saluran tetap kering
  // (tidak ada mesh air saluran), scene 5-6 palang tetap terbuka.
  if(SCENE_IDX===3){
@@ -694,5 +692,5 @@ window.__seek=function(t){animateScene(t);camera.updateMatrixWorld(true);camera.
  renderer.render(scene,camera);};
 window.__sceneStart=SCENE_START;window.__sceneEnd=SCENE_END;window.__duration=SCENE_END-SCENE_START;
 manager.onLoad=()=>{window.__seek(34.5);window.__ready=true;};
-window.__info={scene:'Scene 4 v4 warga menghadap kamera: pintu air dibuka warga berkumpul kamera dekat: close-up palang irigasi daun terangkat, buih deras celah bawah pintu, Worker memutar engkol, sungai di balik tanggul tinggi, air di dalam alur batu ke ladang mulai basah/hijau sebagian, panah melengkung referensi Hendra, HUD bedah, subtitle Indonesia'};
+window.__info={scene:'Scene 4 v4 warga menghadap kamera: pintu air dibuka warga berkumpul kamera dekat: close-up palang irigasi daun terangkat, buih deras celah bawah pintu, Worker memutar engkol, sungai di balik tanggul tinggi, air di dalam alur batu ke ladang mulai basah/hijau sebagian, panah melengkung referensi Hendra, HUD bedah, English subtitles'};
 </script></body></html>
