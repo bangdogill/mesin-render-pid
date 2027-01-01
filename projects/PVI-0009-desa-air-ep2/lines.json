@@ -1,0 +1,56 @@
+[
+ {
+  "scene": 1,
+  "speaker": "narrator",
+  "start": 0.4,
+  "text": "The water was here. Now, the first house. But where do you start?"
+ },
+ {
+  "scene": 2,
+  "speaker": "narrator",
+  "start": 5.4,
+  "text": "First, they cleared the plot and levelled the ground by hand."
+ },
+ {
+  "scene": 3,
+  "speaker": "narrator",
+  "start": 13.4,
+  "text": "Stone, timber, bamboo, thatch. Everything was gathered before they built."
+ },
+ {
+  "scene": 4,
+  "speaker": "narrator",
+  "start": 21.4,
+  "text": "Then the stones became a foundation, lifting the house above the mud."
+ },
+ {
+  "scene": 5,
+  "speaker": "narrator",
+  "start": 29.4,
+  "text": "Then the timber frame rose. One leaning post could bring it all down."
+ },
+ {
+  "scene": 6,
+  "speaker": "narrator",
+  "start": 39.4,
+  "text": "With the posts locked, they raised the roof frame, rope by rope."
+ },
+ {
+  "scene": 7,
+  "speaker": "narrator",
+  "start": 46.4,
+  "text": "Woven walls, rooms inside, and a thatched roof. No nails, just rope and skill."
+ },
+ {
+  "scene": 8,
+  "speaker": "narrator",
+  "start": 52.4,
+  "text": "The last thatch went on, then the door. The house was nearly done."
+ },
+ {
+  "scene": 9,
+  "speaker": "narrator",
+  "start": 58.4,
+  "text": "One house stood. But the rains were coming. Next: the first storm."
+ }
+]
