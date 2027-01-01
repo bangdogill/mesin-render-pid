@@ -1,0 +1,942 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f2cf9e}canvas{display:block}
+#hud{position:fixed;left:40px;top:44px;right:40px;color:#fff;font-family:system-ui,sans-serif;
+text-shadow:0 2px 8px rgba(0,0,0,.75)}
+#hud .eyebrow{font:700 24px ui-monospace,monospace;letter-spacing:3px}
+#hud .subline{margin-top:5px;font:800 40px/1.15 system-ui,sans-serif;color:#ffe45c;max-width:920px;letter-spacing:1px;text-shadow:2px 2px 0 #1a0f00,-1px -1px 0 #1a0f00,0 3px 10px rgba(0,0,0,.8)}
+#leaders{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.label{white-space:nowrap;position:fixed;color:#fff;font-family:system-ui,sans-serif;background:rgba(24,14,2,.62);padding:14px 20px 16px;border-left:7px solid #ffe45c;border-radius:6px;text-shadow:2px 2px 0 #1a0f00,-1px -1px 0 #1a0f00,0 3px 10px rgba(0,0,0,.85)}
+.label .num{color:#ffe45c;font:800 42px ui-monospace,monospace;margin-right:12px}
+.label .name{font:800 52px system-ui,sans-serif;letter-spacing:1px}
+.label .cap{display:block;margin-top:5px;font:700 30px ui-monospace,monospace;letter-spacing:2px;color:#ffe45c}
+#lab1{left:6%;top:30%}
+#lab2{left:58%;top:36%}
+#lab3{left:64%;top:62%}
+#lab4{left:70%;top:70%}
+#sub{position:fixed;left:24px;right:24px;bottom:110px;text-align:center;font:700 46px/1.25 system-ui,sans-serif;color:#fff;
+text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)}
+#sub .box{position:relative;display:inline-block;max-width:940px;padding:16px 34px;background:rgba(24,14,2,.35);border-radius:8px}
+#sub .box i{position:absolute;width:22px;height:22px;border:5px solid #ffe45c}
+#sub .box .tl{left:0;top:0;border-right:0;border-bottom:0}
+#sub .box .tr{right:0;top:0;border-left:0;border-bottom:0}
+#sub .box .bl{left:0;bottom:0;border-right:0;border-top:0}
+#sub .box .br{right:0;bottom:0;border-left:0;border-top:0}
+#sub .on{color:#ffe45c}
+#sub .kw.on{color:#ffe45c}
+.dim{position:fixed;color:#ffe45c;font:800 30px ui-monospace,monospace;letter-spacing:1px;
+ text-shadow:2px 2px 0 #1a0f00,-1px -1px 0 #1a0f00,0 3px 8px rgba(0,0,0,.9);white-space:nowrap;
+ transform:translate(-50%,-50%);pointer-events:none}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script></head><body>
+<div id="hud"><div class="eyebrow">VILLAGE WATER / EPISODE 2</div>
+<div class="subline">HOW DID OLD VILLAGES BUILD A HOUSE?</div></div>
+<svg id="leaders" viewBox="0 0 1080 1920" preserveAspectRatio="none">
+<line id="lead1" x1="330" y1="380" x2="520" y2="500" stroke="#ffe45c" stroke-width="4"/>
+<circle id="dot1" cx="520" cy="500" r="9" fill="#ffe45c" stroke="#1a0f00" stroke-width="2"/>
+<line id="distLine" x1="0" y1="0" x2="0" y2="0" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="10 9" opacity="0.85"/>
+<line id="dimW" x1="0" y1="0" x2="0" y2="0" stroke="#ffe45c" stroke-width="4.5"/>
+<line id="dimWT1" x1="0" y1="0" x2="0" y2="0" stroke="#ffe45c" stroke-width="4.5"/>
+<line id="dimWT2" x1="0" y1="0" x2="0" y2="0" stroke="#ffe45c" stroke-width="4.5"/>
+<line id="dimD" x1="0" y1="0" x2="0" y2="0" stroke="#ffe45c" stroke-width="4.5"/>
+<line id="dimDT1" x1="0" y1="0" x2="0" y2="0" stroke="#ffe45c" stroke-width="4.5"/>
+<line id="dimDT2" x1="0" y1="0" x2="0" y2="0" stroke="#ffe45c" stroke-width="4.5"/>
+</svg>
+<div class="dim" id="dimWText">9.6 M</div>
+<div class="dim" id="dimDText">7.6 M</div>
+<div class="label" id="lab1"><span class="num">01</span><span class="name">STONE FOUNDATION</span>
+<span class="cap">ABOVE THE MUD</span></div>
+<div id="sub"><span class="box"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>Then the stones became a foundation, lifting the house above the mud.</span></div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+// Scene 1 v3 fokus kit terrain, sanding saluran diperkuat. Gunung/sungai: bentuk terbukti dari
+// 04-contoh-latar/scene-latar-dunia.html (puncak terpisah + ridged noise).
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.10;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xf2cf9e);
+scene.fog=new THREE.Fog(0xecc79b,190,560);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,1200);
+camera.position.set(13.5,6.0,50);camera.lookAt(24.5,0.8,35);
+const ANIM={mixers:[],gateLeaves:[],gateFoam:[],chanStrips:[],hoes:[],timba:[]};
+const sun=new THREE.DirectionalLight(0xffd9a3,3.6);sun.position.set(-80,105,55);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-190;sun.shadow.camera.right=190;
+sun.shadow.camera.top=190;sun.shadow.camera.bottom=-190;
+sun.shadow.intensity=0.38;sun.shadow.bias=-0.0004;sun.shadow.normalBias=1.4;
+scene.add(sun);scene.add(new THREE.HemisphereLight(0xffe3ba,0x8a6a44,1.45));
+
+const manager=new THREE.LoadingManager();
+const tl=new THREE.TextureLoader(manager);
+const KIT='assets/tekstur/';
+const GROUP={BS:'tanah-dasar',OS:'lumpur',TF:'jejak',WS:'cuaca'};
+function tex(name,rx,ry,srgb=true){
+ const t=tl.load(KIT+(GROUP[name.slice(4,6)]||'tanah-dasar')+'/'+name);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;
+ if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;}
+function pbr(prefix,rx,ry,extra={}){return new THREE.MeshStandardMaterial({
+ map:tex(prefix+'_BaseColor.png',rx,ry),
+ normalMap:tex(prefix+'_Normal.png',rx,ry,false),
+ roughnessMap:tex(prefix+'_Roughness.png',rx,ry,false),
+ roughness:1,metalness:0,...extra});}
+const clamp01=v=>Math.max(0,Math.min(1,v));
+const smooth=v=>{v=clamp01(v);return v*v*(3-2*v);};
+
+// --- Noise deterministik sama keluarga latar terbukti ---
+function hash2(ix,iz){let n=(ix*374761393+iz*668265263)|0;
+ n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
+function vnoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
+ const ux=fx*fx*(3-2*fx),uz=fz*fz*(3-2*fz);
+ const a=hash2(ix,iz),b=hash2(ix+1,iz),c=hash2(ix,iz+1),d=hash2(ix+1,iz+1);
+ return a+(b-a)*ux+(c-a)*uz+(a-b-c+d)*ux*uz;}
+function fbm(x,z,oct=4){let v=0,amp=0.5,f=1;
+ for(let i=0;i<oct;i++){v+=amp*vnoise(x*f,z*f);amp*=0.5;f*=2.03;}return v;}
+function ridged(x,z,oct=4){let v=0,amp=0.55,f=1,norm=0;
+ for(let i=0;i<oct;i++){let r=1-Math.abs(2*vnoise(x*f,z*f)-1);r*=r;
+  v+=amp*r;norm+=amp;amp*=0.5;f*=2.11;}return v/norm;}
+function noise(x,z){return fbm(x*0.045+7.3,z*0.045-2.1,3)*2-1;}
+
+// --- Tata: gunung belakang, sungai teras tinggi, ladang kering depan ---
+const peaks=[[-172,-126,50,60],[-114,-144,70,54],[-58,-120,58,48],[-6,-150,78,60],
+ [48,-124,63,50],[104,-142,72,56],[158,-116,53,54],
+ [-86,-100,40,40],[22,-102,45,42],[130,-94,37,38],[-142,-96,35,40]];
+const hills=[[-66,-84,9,32],[58,-80,8,30],[-8,-76,5,26],[96,-72,6,28],[-108,-70,6,30],[16,-88,7,28],[-150,-76,7,30],[150,-74,7,30]];
+const riverZ=x=>-43+8.0*Math.sin(x*0.018+0.4)+2.5*Math.sin(x*0.050);
+const chanX=z=>-3+7*Math.sin(z*0.030+0.5)+3*Math.sin(z*0.073);
+
+function landH(x,z){
+ const ridgeZ=-120+16*Math.sin(x*0.011+0.7)+8*Math.sin(x*0.027);
+ const dz=z-ridgeZ,sigma=dz>0?44:72;
+ const env=Math.exp(-((dz/sigma)**2));
+ let peakH=0;
+ for(const [px,pz,ph,pr] of peaks){
+  const d=Math.hypot(x-px,(z-pz)*1.12),t=Math.max(0,1-d/pr);
+  peakH=Math.max(peakH,ph*Math.pow(t,0.88));}
+ const warp=26*(fbm(x*0.008+3.1,z*0.008-1.4,3)-0.5);
+ const rd=ridged((x+warp)*0.020,(z-warp*0.6)*0.020,4);
+ const rdFine=ridged(x*0.055+9.2,z*0.055-4.7,3);
+ const base=30*env*(0.45+0.75*rd);
+ let hMount=Math.max(peakH*(0.80+0.38*rd),base)+(rd-0.42)*30*env-Math.pow(1-rdFine,3)*7*env;
+ hMount=Math.max(hMount,0);
+ let hHill=0;
+ for(const [px,pz,ph,pr] of hills){
+  const d=Math.hypot(x-px,z-pz),t=Math.max(0,1-d/pr);
+  hHill=Math.max(hHill,ph*Math.pow(t,1.4));}
+ hHill+=noise(x,z)*1.0*smooth(hHill/8);
+ let h=Math.max(hMount,hHill+3.0*smooth((-z-16)/60));
+ // Dataran ladang menurun dari teras sungai (z=-56, ~7m) ke depan (z=70, ~0.4m)
+ const plainH=0.4+6.2*smooth((-z+26)/78)+0.28*noise(x*1.7,z*1.7);
+ const low=smooth((z+58)/26);
+ h=h*(1-low)+plainH*low;
+ // Alur sungai mengukir teras tinggi, berkelok mengikuti riverZ
+ const rDist=Math.abs(z-riverZ(x));
+ h-=2.3*(1-smooth((rDist-3.6)/5.0));
+ // Tanggul anti banjir (Hendra): tebing dua sisi ditinggikan jelas di atas
+ // permukaan air, puncak di rDist~8.6, air duduk di bawah bibir tanggul.
+ // Celah hanya di mulut saluran (bendung+pintu kayu yang mengatur).
+ const cDist0=Math.abs(x-chanX(z));
+ const gateGap=(z>riverZ(x))?(1-smooth((cDist0-3.2)/3.4))*smooth((z+52)/8)*(1-smooth((z+26)/8)):0;
+ const levee=2.9*Math.exp(-(((rDist-8.6)/2.35)**2))+1.15*Math.exp(-(((rDist-6.9)/1.5)**2));
+ h+=levee*(1-gateGap*0.92);
+ // Saluran kering kosong: alur cekung bertebing dari sungai turun ke ladang depan
+ const cDist=Math.abs(x-chanX(z));
+ const chanMask=smooth((z+47)/10)*(1-smooth((z-64)/14));
+ h-=1.05*(1-smooth((cDist-1.7)/2.6))*chanMask;                    // dasar alur
+ h+=0.38*Math.exp(-(((cDist-3.6)/1.15)**2))*chanMask;             // bibir/tebing alur
+ return h;}
+
+// --- Terrain: BS06 dasar, BS07 batu lereng, BS01 retak ladang depan ---
+const groundGeo=new THREE.PlaneGeometry(560,420,460,350);
+groundGeo.rotateX(-Math.PI/2);groundGeo.translate(0,0,-18);
+{const pos=groundGeo.attributes.position;
+ for(let i=0;i<pos.count;i++)pos.setY(i,landH(pos.getX(i),pos.getZ(i)));
+ groundGeo.computeVertexNormals();
+ const nrm=groundGeo.attributes.normal,colors=new Float32Array(pos.count*3);
+ const rockAttr=new Float32Array(pos.count),dryAttr=new Float32Array(pos.count);
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=pos.getY(i),ny=nrm.getY(i);
+  const rock=clamp01(smooth((0.84-ny)/0.20)*0.95+smooth((h-24)/32)*0.6);
+  rockAttr[i]=rock*(1-smooth((z+46)/20));
+  // ladang kering retak dominan depan, memudar ke kaki bukit
+  const dry=smooth((z+34)/30)*smooth((ny-0.80)/0.12)*(1-rock);
+  dryAttr[i]=dry*0.78; // v3: tanah tandus seperti scene 1-5
+  let r=1.06,g=0.94,b=0.78;
+  // v3 (koreksi Hendra): dataran luar petak tetap tanah tandus cokelat
+  // kering seperti scene 1-5; hijau hanya di petak yang ditanami/diairi.
+  // petak ladang kering beda tint + garis bajak halus
+  const plotA=(x>-72&&x<-14&&z>-18&&z<52)?1:0;
+  const plotB=(x>16&&x<76&&z>-24&&z<46)?1:0;
+  const furrow=0.92+0.08*Math.sin(x*2.4);
+  if(plotA){r*=1.18*furrow;g*=0.94*furrow;b*=0.68;}
+  if(plotB){r*=0.88*furrow;g*=0.76*furrow;b*=0.60;}
+  // dasar saluran kering lebih gelap, bibir lebih terang
+  const cDist=Math.abs(x-chanX(z));
+  const chanMask=smooth((z+47)/10)*(1-smooth((z-64)/14));
+  const bed=(1-smooth((cDist-1.7)/2.6))*chanMask;
+  r+=(0.62-r)*bed*0.75;g+=(0.47-g)*bed*0.75;b+=(0.33-b)*bed*0.75;
+  const lip=Math.exp(-(((cDist-3.6)/1.15)**2))*chanMask;
+  r+=0.10*lip;g+=0.08*lip;b+=0.05*lip;
+  // semak olive kering kaki bukit
+  const scrub=smooth((h-3)/7)*(1-smooth((h-20)/14))*(1-rock)*(1-dry)*0.55;
+  r+=(0.70-r)*scrub;g+=(0.92-g)*scrub;b+=(0.48-b)*scrub;
+  // lereng tinggi abu, puncak salju sangat tipis
+  const pale=smooth((h-38)/20);
+  r+=(1.04-r)*pale;g+=(1.00-g)*pale;b+=(1.02-b)*pale;
+  const snow=smooth((h-54)/10)*smooth((ny-0.30)/0.30)*0.75;
+  r+=(1.85-r)*snow;g+=(1.86-g)*snow;b+=(1.94-b)*snow;
+  colors[i*3]=r;colors[i*3+1]=g;colors[i*3+2]=b;}
+ groundGeo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+ groundGeo.setAttribute('aRock',new THREE.BufferAttribute(rockAttr,1));
+ groundGeo.setAttribute('aDry',new THREE.BufferAttribute(dryAttr,1));}
+const groundMat=pbr('MAT_BS06_Coarse_Brown_Dirt',46,40,
+ {vertexColors:true,normalScale:new THREE.Vector2(0.55,0.55)});
+groundMat.onBeforeCompile=sh=>{
+ sh.uniforms.uRockMap={value:tex('MAT_BS07_Fractured_Rock_Soil_BaseColor.png',46,40)};
+ sh.uniforms.uRockNormal={value:tex('MAT_BS07_Fractured_Rock_Soil_Normal.png',46,40,false)};
+ sh.uniforms.uDryMap={value:tex('MAT_BS01_Dry_Cracked_Earth_BaseColor.png',30,26)};
+ sh.uniforms.uDryNormal={value:tex('MAT_BS01_Dry_Cracked_Earth_Normal.png',30,26,false)};
+ sh.vertexShader='attribute float aRock;attribute float aDry;varying float vRock;varying float vDry;\n'
+  +sh.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\n vRock=aRock;vDry=aDry;');
+ sh.fragmentShader=('uniform sampler2D uRockMap;uniform sampler2D uRockNormal;'
+  +'uniform sampler2D uDryMap;uniform sampler2D uDryNormal;varying float vRock;varying float vDry;\n'
+  +sh.fragmentShader)
+  .replace('#include <map_fragment>',`#ifdef USE_MAP
+   vec4 sampledDiffuseColor=texture2D(map,vMapUv);
+   vec4 dryDiffuseColor=texture2D(uDryMap,vMapUv*0.80);
+   vec4 rockDiffuseColor=texture2D(uRockMap,vMapUv*1.37);
+   vec4 mixed=mix(sampledDiffuseColor,dryDiffuseColor,clamp(vDry,0.0,1.0));
+   diffuseColor*=mix(mixed,rockDiffuseColor,clamp(vRock,0.0,1.0));
+  #endif`)
+  .replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP_TANGENTSPACE
+   vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.0-1.0;
+   vec3 dryN=texture2D(uDryNormal,vNormalMapUv*0.80).xyz*2.0-1.0;
+   vec3 rockN=texture2D(uRockNormal,vNormalMapUv*1.37).xyz*2.0-1.0;
+   mapN.xy*=normalScale;dryN.xy*=normalScale*1.15;rockN.xy*=normalScale*1.7;
+   vec3 blended=mix(mapN,dryN,clamp(vDry,0.0,1.0));
+   normal=normalize(tbn*normalize(mix(blended,rockN,clamp(vRock,0.0,1.0))));
+  #endif`);};
+const ground=new THREE.Mesh(groundGeo,groundMat);
+ground.receiveShadow=true;ground.castShadow=false;scene.add(ground);
+
+// Pita mengikuti alur titik (bantaran + air sungai)
+function drapeStrip(pts,halfW,yOff,mat,vRep,yFn=null){
+ const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],0,p[1])));
+ const seg=300,verts=[],uvs=[],idx=[];
+ for(let i=0;i<=seg;i++){const t=i/seg,p=curve.getPoint(t),tan=curve.getTangent(t);
+  const px=-tan.z,pz=tan.x,pl=Math.hypot(px,pz)||1;
+  for(const s of[-1,1]){const x=p.x+px/pl*s*halfW,z=p.z+pz/pl*s*halfW;
+   const y=yFn?yFn(x,z,t,s):landH(x,z)+yOff;
+   verts.push(x,y,z);uvs.push(s*0.5+0.5,t*vRep);}}
+ for(let i=0;i<seg;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m;}
+
+// Sungai berkelok di teras tinggi: bantaran lumpur BS02 + air beriak OS06
+const riverPts=[];for(let x=-175;x<=175;x+=7)riverPts.push([x,riverZ(x)]);
+const bankStrip=drapeStrip(riverPts,6.3,0,pbr('MAT_BS02_Forest_Humus_Damp',2.0,52,
+ {side:THREE.DoubleSide,color:0xe0b98a,normalScale:new THREE.Vector2(0.4,0.4)}),52,
+ (x,z)=>landH(x,riverZ(x))+2.15);
+bankStrip.receiveShadow=false;
+const riverProfile=riverPts.map(([x,z])=>landH(x,z));
+for(let k=0;k<3;k++)for(let i=1;i<riverProfile.length-1;i++)
+ riverProfile[i]=(riverProfile[i-1]+2*riverProfile[i]+riverProfile[i+1])/4;
+const riverNormal=tex('MAT_OS06_Meandering_Mud_Rivulet_Normal.png',4,84,false);
+const riverMap=tex('MAT_OS06_Meandering_Mud_Rivulet_BaseColor.png',3,64);
+const riverMat=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,
+ uniforms:{uT:{value:1.2}},
+ vertexShader:`varying vec2 vUv;varying vec3 vW;
+  void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;
+  gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`varying vec2 vUv;varying vec3 vW;uniform float uT;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+  void main(){
+   vec2 flow=vec2(vUv.x*5.0,vUv.y*0.55-uT*0.9);
+   float n=noise(flow*2.2)*0.55+noise(flow*5.5+7.0)*0.30+noise(flow*13.0+3.0)*0.15;
+   float ripple=sin((vUv.y*2.6-uT*3.0)+n*9.0)*0.5+0.5;
+   vec3 deep=vec3(0.05,0.36,0.47),shallow=vec3(0.20,0.66,0.72);
+   vec3 col=mix(deep,shallow,n*0.75+ripple*0.25);
+   col+=vec3(1.0,0.92,0.75)*pow(ripple,7.0)*0.35;
+   float edge=smoothstep(0.0,0.10,vUv.x)*smoothstep(1.0,0.90,vUv.x);
+   float foam=(1.0-edge)*step(0.45,noise(vec2(vUv.x*22.0,vUv.y*1.4-uT)));
+   col=mix(col,vec3(0.96,0.99,0.98),foam*0.8);
+   gl_FragColor=vec4(col,0.96);}`});
+const riverWater=drapeStrip(riverPts,6.0,0,riverMat,46,(x,z,t)=>{
+ const f=t*(riverProfile.length-1),i=Math.min(riverProfile.length-2,Math.floor(f));
+ const base=riverProfile[i]+(riverProfile[i+1]-riverProfile[i])*(f-i);
+ return base+2.65;});
+riverWater.renderOrder=3;
+// Buih tepi sungai + garis arus tengah: air terbaca mengalir, bukan pita datar
+const foamMat=new THREE.MeshStandardMaterial({color:0xf6fbfa,transparent:true,opacity:0.32,
+ roughness:0.35,side:THREE.DoubleSide,depthWrite:false,
+ normalMap:riverNormal,normalScale:new THREE.Vector2(1.6,1.6)});
+for(const off of[-5.55,5.55]){
+ const pts=riverPts.map(([x,z])=>[x,z+off]);
+ const f=drapeStrip(pts,0.38,0,foamMat,46,(x,z,t)=>{
+  const ff=t*(riverProfile.length-1),i=Math.min(riverProfile.length-2,Math.floor(ff));
+  return riverProfile[i]+(riverProfile[i+1]-riverProfile[i])*(ff-i)+2.72;});
+ f.renderOrder=4;}
+
+
+
+const GATE_Z=-34.6;
+// Aliran irigasi DI DALAM alur saluran berlapis batu (Hendra): air beriak
+// di dasar alur, di bawah bibir lining batu, dari palang menurun ke ladang.
+const chanPts=[];for(let z=GATE_Z+1.5;z<=32;z+=3.5)chanPts.push([chanX(z),z]);
+const chanProfile=chanPts.map(([x,z])=>landH(x,z));
+for(let k=0;k<4;k++)for(let i=1;i<chanProfile.length-1;i++)
+ chanProfile[i]=(chanProfile[i-1]+2*chanProfile[i]+chanProfile[i+1])/4;
+function chanY(t,off){const f=t*(chanProfile.length-1),
+ i=Math.min(chanProfile.length-2,Math.floor(f));
+ return chanProfile[i]+(chanProfile[i+1]-chanProfile[i])*(f-i)+off;}
+const chanWater=drapeStrip(chanPts,1.02,0,riverMat,34,(x,z,t)=>chanY(t,0.72));
+chanWater.renderOrder=3;ANIM.chanStrips.push(chanWater);
+for(const off of[-0.88,0.88]){
+ const pts=chanPts.map(([x,z])=>[x+off,z]);
+ const f=drapeStrip(pts,0.13,0,foamMat,34,(x,z,t)=>chanY(t,0.78));
+ f.renderOrder=4;ANIM.chanStrips.push(f);}
+
+// Batu bantaran Bob kusam di tepi sungai dan ladang
+const loader=new GLTFLoader(manager);
+function add(url,x,y,z,ry,s=1){loader.load(url,g=>{
+ g.scene.position.set(x,y,z);g.scene.rotation.y=ry;g.scene.scale.setScalar(s);
+ g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
+  o.material=o.material.clone();o.material.flatShading=true;o.material.roughness=1;
+  o.material.color.multiply(new THREE.Color(0x776855));}});
+ scene.add(g.scene);},undefined,e=>console.error(e));}
+for(const [x,z,s,ry] of[[-34,-37,1.5,0.4],[28,-53,1.7,2.1],[-72,-50,1.4,1.2],[64,-38,1.3,0.8],
+ [-22,26,0.9,2.8],[30,8,1.0,1.7],[-46,-6,1.1,0.2],
+] )
+ add('assets/batu-bantaran.glb',
+  x,landH(x,z)-0.12,z,ry,s);
+// Ember kosong Bob dekat kamera di tepi ladang, terbaca penanda cerita
+loader.load('assets/ember.glb',g=>{
+ const ember=g.scene;
+ ember.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ const ex=17.2,ez=16.9; // v4: ember ikut sumur baru
+ ember.position.set(ex,landH(ex,ez),ez);
+ ember.rotation.y=0.55;ember.scale.setScalar(1.35);
+ scene.add(ember);},undefined,e=>console.error(e));
+
+
+// --- V3 penguatan sanding saluran (Hendra: tanah polos akan longsor) ---
+// Lining batu Bob dua sisi alur, pasak kayu dekat mulut, rumput kit alam
+// di bibir, bendung kecil + pintu kayu Bob di mulut dekat sungai.
+function cloneAt(src,x,y,z,ry,s,tiltZ=0,tint=null){const o=src.clone(true);
+ o.position.set(x,y,z);o.rotation.set(0,ry,tiltZ);o.scale.setScalar(s);
+ o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(tint){m.material=m.material.clone();m.material.flatShading=true;m.material.color.multiply(new THREE.Color(tint));}}});
+ scene.add(o);return o;}
+const chanSlope=z=>(chanX(z+1.5)-chanX(z-1.5))/3;
+function loadProto(url,cb){loader.load(url,g=>cb(g.scene),undefined,e=>console.error(e));}
+loadProto('assets/lining-batu.glb',proto=>{
+ for(let z=-37;z<=34;z+=5.2){const cx=chanX(z),sl=chanSlope(z);
+  const ry=Math.atan2(-1,sl);
+  for(const side of[-1,1]){const x=cx+side*2.05;
+   const v=0.5+0.5*Math.sin(z*12.9898+side*78.233);cloneAt(proto,x,landH(x,z)-0.30+0.1*v,z,ry+(v-0.5)*0.14,1.12+0.24*v,0,0xf2e8da);}}});
+loadProto('assets/pasak-kayu.glb',proto=>{
+ for(let z=-38;z<=-12;z+=4.3){const cx=chanX(z);
+  for(const side of[-1,1]){const x=cx+side*3.35;
+   cloneAt(proto,x,landH(x,z)-0.12,z,side*0.4,2.7,-side*0.10);}}});
+loadProto('assets/palang-irigasi.glb',proto=>{
+ const z=GATE_Z,x=chanX(z);
+ const gate=cloneAt(proto,x,landH(x,z)+0.55,z,Math.atan(chanSlope(z)),1.72);
+ gate.traverse(o=>{if(o.name&&o.name.includes('daun')){o.position.y+=1.30;ANIM.gateLeaves.push({o,closed:o.position.y-1.75,open:o.position.y});}});
+ // buih deras di celah bawah daun pintu
+ const foamGeo=new THREE.PlaneGeometry(1.7,0.85);
+ for(let i=0;i<26;i++){const fx=x+(Math.sin(i*12.9)*1.5),fz=z+1.2+ (i%7)*0.85;
+  const fm=new THREE.Mesh(foamGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.80,depthWrite:false}));
+  fm.rotation.x=-Math.PI/2;fm.scale.set(0.85+0.45*Math.abs(Math.sin(i*3.1)),0.42,1);
+  fm.position.set(fx,landH(fx,fz)+1.02,fz);fm.renderOrder=5;fm.userData.bs=fm.scale.clone();ANIM.gateFoam.push(fm);scene.add(fm);}
+});
+// v7 (kotak merah Hendra): tidak ada rumput/bunga tumbuh di permukaan
+// jalan setapak. Semua sebaran tanaman dicek jaraknya ke rute jalan.
+const PATH_ROUTES=[
+ {pts:[[4,48],[7,39],[10.5,30],[14,22],[16.6,18.4]],half:1.25},
+ {pts:[[14,22],[21,17],[28,11],[35,5],[41,0],[44.5,-2.4]],half:1.05},
+ {pts:[[14,22],[10,19.5],[7.2,18]],half:1.05},
+ {pts:[[8.6,34.6],[11.5,34.9],[15,35.3],[19.6,35.5]],half:0.95}];
+function onPath(x,z,clear=0.75){
+ for(const R of PATH_ROUTES)for(let i=0;i<R.pts.length-1;i++){
+  const [ax,az]=R.pts[i],[bx,bz]=R.pts[i+1];
+  const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz;
+  let t=L2?((x-ax)*dx+(z-az)*dz)/L2:0;t=Math.max(0,Math.min(1,t));
+  if(Math.hypot(x-(ax+dx*t),z-(az+dz*t))<R.half+clear)return true;}
+ return false;}
+const GRASS='assets/alam/';
+for(const [file,seed] of[['Grass_Common_Tall.gltf',0],['Grass_Wispy_Tall.gltf',1]]){
+ loadProto(GRASS+file,proto=>{
+  for(let z=-36+seed*2.1;z<=50;z+=4.4){const cx=chanX(z);
+   for(const side of[-1,1]){if(((z*7+seed*3+side*5)|0)%3===0)continue;
+    const x=cx+side*(3.7+0.5*Math.sin(z*1.7+seed));
+    if(onPath(x,z+side*0.8))continue;
+    cloneAt(proto,x,landH(x,z)-0.06,z+side*0.8,z*1.31+side,0.5);}}});}
+
+
+
+// Sanding tanggul: lining pecahan batu koral/gunung Bob di lereng dalam
+// dua sisi sungai + rumput kit alam di puncak tanggul penahan erosi.
+loadProto('assets/lining-batu.glb',proto=>{
+ for(let x=-118;x<=118;x+=7.4){const rz=riverZ(x);
+  const slope=(riverZ(x+2)-riverZ(x-2))/4, ry=Math.atan2(-slope,1);
+  for(const side of[-1,1]){const z=rz+side*7.9;
+   if(side>0 && Math.abs(x-chanX(z))<6.5) continue; // celah pintu bendung
+   const v=0.5+0.5*Math.sin(x*7.13+side*31.7);
+   cloneAt(proto,x,landH(x,z)-0.85+0.12*v,z,ry+Math.PI/2+(v-0.5)*0.12,1.25+0.3*v,0,0xe9dcc8);
+}}});
+for(const [file,seed] of[['Grass_Common_Tall.gltf',3],['Grass_Wispy_Tall.gltf',4]]){
+ loadProto(GRASS+file,proto=>{
+  for(let x=-112+seed*2;x<=112;x+=5.1){const rz=riverZ(x);
+   for(const side of[-1,1]){const z=rz+side*9.35;
+    if(side>0 && Math.abs(x-chanX(z))<6) continue;
+    if(((x*3+seed+side)|0)%2===0)continue;
+    cloneAt(proto,x,landH(x,z)-0.05,z,x*1.17+side,0.55);}}});}
+
+
+// --- Scene 3: dua penggali Worker PyroKit + cangkul Bob, penunjuk aliran ---
+// Panah v4 (referensi Hendra 2026-12-31): 4 panah oranye besar melengkung
+// melayang di atas saluran mengikuti aliran menurun — pita lebar menyempit
+// ke mata panah segitiga, gradasi oranye terang-kuning glossy agak transparan,
+// tepi terang, chevron kecil dekat mata panah, bayangan halus. Panah pertama
+// melengkung turun dari palang, berikutnya melompat mengikuti alur ke hilir.
+const chanT=z=>(z-(GATE_Z+1.5))/(22-(GATE_Z+1.5));
+const arrowVert=`varying vec2 vUv;varying float vEdge;
+ void main(){vUv=uv;vEdge=abs(uv.y*2.0-1.0);
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
+const arrowFrag=`varying vec2 vUv;varying float vEdge;
+ void main(){
+  vec3 deep=vec3(0.93,0.24,0.00);
+  vec3 mid=vec3(1.0,0.43,0.02);
+  vec3 lite=vec3(1.0,0.64,0.10);
+  vec3 col=mix(deep,mid,smoothstep(0.0,0.55,vUv.x));
+  col=mix(col,lite,smoothstep(0.55,1.0,vUv.x)*0.75);
+  // kilau tengah pita + tepi terang glossy seperti referensi
+  col+=vec3(0.14,0.07,0.0)*pow(1.0-vEdge,2.0);
+  col+=vec3(0.22,0.12,0.02)*smoothstep(0.82,1.0,vEdge);
+  float a=0.90-0.10*vEdge;
+  gl_FragColor=vec4(col,a);}`;
+const arrowMat=new THREE.ShaderMaterial({vertexShader:arrowVert,fragmentShader:arrowFrag,
+ transparent:true,side:THREE.DoubleSide,depthWrite:false});
+const arrowEdgeMat=new THREE.MeshBasicMaterial({color:0xffa63d,transparent:true,
+ opacity:0.38,side:THREE.DoubleSide,depthWrite:false});
+const arrowShadowMat=new THREE.MeshBasicMaterial({color:0x381a00,transparent:true,
+ opacity:0.20,side:THREE.DoubleSide,depthWrite:false});
+const chevMat=new THREE.MeshBasicMaterial({color:0xffd9a0,transparent:true,
+ opacity:0.75,side:THREE.DoubleSide,depthWrite:false});
+
+// titik tengah panah pada posisi z: mengikuti alur saluran, melengkung naik
+// di tengah bentang lalu turun ke mata panah (u=0 ekor, u=1 ujung)
+function arrowCenter(z0,z1,u,lift0,lift1,arc){
+ const z=z0+(z1-z0)*u;
+ const lift=lift0+(lift1-lift0)*u+arc*Math.sin(Math.PI*u);
+ return new THREE.Vector3(chanX(z),chanY(chanT(z),lift),z);}
+function arrowFrame(z0,z1,u,lift0,lift1,arc){
+ const p=arrowCenter(z0,z1,u,lift0,lift1,arc);
+ const qa=arrowCenter(z0,z1,Math.max(0,u-0.02),lift0,lift1,arc);
+ const qb=arrowCenter(z0,z1,Math.min(1,u+0.02),lift0,lift1,arc);
+ const tan=qb.sub(qa).normalize();
+ const side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+ return {p,tan,side};}
+
+// pita melengkung: lebar membesar dari ekor lalu menyempit ke pangkal mata
+function ribbonGeo(z0,z1,width,lift0,lift1,arc,scaleW=1,dy=0){
+ const N=26,pos=[],uv=[],idx=[];
+ for(let i=0;i<=N;i++){
+  const u=i/N,{p,side}=arrowFrame(z0,z1,u,lift0,lift1,arc);
+  const w=width*scaleW*(0.30+0.70*Math.pow(Math.sin(Math.PI*Math.min(1,u*0.92+0.08)),0.65))
+        *(1-0.10*smooth01((u-0.8)/0.2));
+  const l=p.clone().addScaledVector(side,-w/2);l.y+=dy;
+  const r=p.clone().addScaledVector(side, w/2);r.y+=dy;
+  pos.push(l.x,l.y,l.z,r.x,r.y,r.z);uv.push(u,0,u,1);
+  if(i<N){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ g.setIndex(idx);g.computeVertexNormals();return g;}
+function smooth01(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+
+// mata panah segitiga lebar melengkung di ujung pita
+function headGeo(z0,z1,width,lift0,lift1,arc,scaleW=1,dy=0){
+ const {p,tan,side}=arrowFrame(z0,z1,1,lift0,lift1,arc);
+ const headLen=width*1.05,headW=width*1.60*scaleW;
+ const base=p.clone().addScaledVector(tan,-headLen*0.25);base.y+=dy;
+ const tip=p.clone().addScaledVector(tan,headLen*0.75);tip.y+=dy-0.12;
+ const bl=base.clone().addScaledVector(side,-headW/2);
+ const br=base.clone().addScaledVector(side, headW/2);
+ const ml=base.clone().addScaledVector(side,-headW*0.30).addScaledVector(tan,headLen*0.34);
+ const mr=base.clone().addScaledVector(side, headW*0.30).addScaledVector(tan,headLen*0.34);
+ ml.y+=0.06;mr.y+=0.06;
+ const verts=[bl,ml,tip, bl,tip,br, br,tip,mr];
+ const pos=[],uv=[];
+ const uvs=[[0.82,0],[0.92,0.22],[1,0.5],[0.82,0],[1,0.5],[0.82,1],[0.82,1],[1,0.5],[0.92,0.78]];
+ verts.forEach((v,i)=>{pos.push(v.x,v.y,v.z);uv.push(uvs[i][0],uvs[i][1]);});
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ g.computeVertexNormals();return g;}
+
+// chevron kecil terang dekat mata panah, mengikuti permukaan pita
+function addChevrons(z0,z1,width,lift0,lift1,arc){
+ for(const u of[0.70,0.79]){
+  const {p,tan,side}=arrowFrame(z0,z1,u,lift0,lift1,arc);
+  const w=width*0.34,back=width*0.24;
+  const apex=p.clone().addScaledVector(tan,back*0.55);apex.y+=0.07;
+  const l=p.clone().addScaledVector(side,-w).addScaledVector(tan,-back*0.45);l.y+=0.07;
+  const r=p.clone().addScaledVector(side, w).addScaledVector(tan,-back*0.45);r.y+=0.07;
+  for(const a of[l,r]){
+   const d=apex.clone().sub(a),len=d.length();
+   const m=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,len,6),chevMat);
+   m.position.copy(a).add(apex).multiplyScalar(0.5);
+   m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+   m.renderOrder=9;scene.add(m);}}}
+
+function addFlowArrow(z0,z1,width,lift0,lift1,arc){
+ // bayangan halus di bawah, tepi terang sedikit lebih lebar, lalu pita utama
+ const shadow=new THREE.Mesh(ribbonGeo(z0,z1,width,lift0,lift1,arc,1.06,-1.05),arrowShadowMat);
+ shadow.position.x+=0.45;shadow.position.z+=0.45;shadow.renderOrder=5;scene.add(shadow);
+ const shadowHead=new THREE.Mesh(headGeo(z0,z1,width,lift0,lift1,arc,1.06,-1.05),arrowShadowMat);
+ shadowHead.position.x+=0.45;shadowHead.position.z+=0.45;shadowHead.renderOrder=5;scene.add(shadowHead);
+ const edge=new THREE.Mesh(ribbonGeo(z0,z1,width,lift0,lift1,arc,1.14,-0.05),arrowEdgeMat);
+ edge.renderOrder=6;scene.add(edge);
+ const edgeHead=new THREE.Mesh(headGeo(z0,z1,width,lift0,lift1,arc,1.14,-0.05),arrowEdgeMat);
+ edgeHead.renderOrder=6;scene.add(edgeHead);
+ const body=new THREE.Mesh(ribbonGeo(z0,z1,width,lift0,lift1,arc),arrowMat);
+ body.renderOrder=7;scene.add(body);
+ const head=new THREE.Mesh(headGeo(z0,z1,width,lift0,lift1,arc),arrowMat);
+ head.renderOrder=8;scene.add(head);
+ addChevrons(z0,z1,width,lift0,lift1,arc);}
+
+// 4 panah seperti referensi: pertama turun dari palang, lalu melompat ke hilir
+// tumpukan tanah galian + batu koral di tepi (batu Bob ditint cokelat/abu)
+loadProto('assets/batu-bantaran.glb',proto=>{
+ for(const [dx,z,sc,tint] of[[6.2,4,1.5,0x9a7a55],[-6.0,14,1.3,0x8a6a48],[6.8,18,1.1,0xd8cbb4],[-6.4,24,1.2,0xd8cbb4],[7.4,-2,0.9,0xd8cbb4]]){
+  const x=chanX(z)+dx;cloneAt(proto,x,landH(x,z)-0.15,z,z*1.3,sc,0,tint);}});
+function addWorker(z,side,phase,ry){
+ loader.load('assets/quaternius-worker-male.glb',g=>{
+  const w=g.scene;
+  const box=new THREE.Box3().setFromObject(w),h=box.max.y-box.min.y;
+  w.scale.setScalar(1.75/h);
+  const x=21.2;
+  w.position.set(23.9,landH(23.9,40.8)+0.16,40.8);w.rotation.y=ry; // scene4: Bimo memasang batu di celah fondasi depan
+  w.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  scene.add(w);
+  const clip=g.animations.find(a=>a.name.endsWith('PickUp')); // scene4: membungkuk memasang batu fondasi
+  if(clip){const mx=new THREE.AnimationMixer(w);const act=mx.clipAction(clip);act.play();ANIM.mixers.push({mx,clip,phase:phase});mx.setTime(clip.duration*(phase));}
+  // Worker memutar engkol palang (pose menunduk meraih)
+ },undefined,e=>console.error(e));}
+addWorker(0,0,0.42,-0.25); // scene4 Bimo helm kuning memasang batu, 3/4 kamera
+
+// Petak ladang persegi panjang tanah kosong (v4): tidak ada bidang
+// lingkaran/oval datar, batas tanah gelap jelas, isi petak tanah cokelat
+// kosong belum ditanami (konsisten scene 4, tanaman tumbuh scene 6).
+function drapedRect(cx,cz,w,d,ry,mat,yOff){
+ const g=new THREE.PlaneGeometry(w,d,18,12);
+ g.rotateX(-Math.PI/2);g.rotateY(ry);g.translate(cx,0,cz);
+ const pos=g.attributes.position;
+ for(let i=0;i<pos.count;i++)pos.setY(i,landH(pos.getX(i),pos.getZ(i))+yOff);
+ g.computeVertexNormals();
+ const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.renderOrder=1;scene.add(m);return m;}
+const plotBorderMat=new THREE.MeshStandardMaterial({color:0x4e351f,roughness:1});
+function addPlot(cx,cz,w,d,ry,tint){
+ drapedRect(cx,cz,w+0.6,d+0.6,ry,plotBorderMat,0.10);
+ const mat=pbr('MAT_BS06_Coarse_Brown_Dirt',Math.round(w/3),Math.round(d/3),
+  {color:tint,emissive:0x2e5214,emissiveIntensity:0.55,normalScale:new THREE.Vector2(0.5,0.5)});
+ drapedRect(cx,cz,w,d,ry,mat,0.15);
+ return {cx,cz,w,d,ry};}
+const PLOTS=[
+ addPlot(36,25,15,9,0,0xa8d46a),       // petak padi rapi depan kanan
+ addPlot(47,10,15,8,0,0xa4d064),       // v3: petak dekat helm kuning dipindah ke timur, jauh dari jalan/sumur
+ addPlot(28,-9,18,8,0,0x9cc95e),       // petak padi rapi latar
+ addPlot(-3,24,10,8,0,0xb2da72),       // petak padi rapi kiri depan
+];
+// Scene 6 penutup: padi/tanaman SUDAH tumbuh berbaris di petak yang di
+// scene 5 kosong. Tanaman = rumput Quaternius Nature (06-alam) diskala
+// rumpun padi, ditanam berbaris mengikuti petak.
+// v5 (koreksi Hendra: ladang terlalu tinggi): skala tiap model dihitung
+// dari tinggi aslinya supaya hasil akhir 0,82-0,98 m, di bawah dada
+// pekerja 1,60-1,75 m. Jarak baris dirapatkan 0,78 -> 0,62 m agar petak
+// tetap hijau jelas sesudah rumpun mengecil.
+for(const [file,seed,modelH] of[['Grass_Common_Tall.gltf',0,1.873],['Grass_Wispy_Tall.gltf',1,1.672],['Grass_Common_Short.gltf',2,1.334]]){
+ loadProto(GRASS+file,proto=>{
+  for(const P of PLOTS){
+   const cos=Math.cos(P.ry),sin=Math.sin(P.ry);
+   for(let lx=-P.w/2+0.45;lx<P.w/2-0.25;lx+=0.62){
+    for(let lz=-P.d/2+0.45;lz<P.d/2-0.25;lz+=0.62){
+     const hsh=Math.abs(Math.sin(lx*12.9+lz*78.2+seed*37.7)*43758.5)%1;
+     if(hsh<0.07)continue;
+     const jx=(hsh-0.5)*0.34,jz=((hsh*7)%1-0.5)*0.34;
+     const x=P.cx+(lx+jx)*cos-(lz+jz)*sin, z=P.cz+(lx+jx)*sin+(lz+jz)*cos;
+     cloneAt(proto,x,landH(x,z)+0.10,z,lx*1.7+lz+seed,(0.82+0.16*hsh)/modelH);}}}});}
+// v5 batu kali belah; v4 (koreksi Hendra): lahan BELUM ditanami seperti scene 4 — tidak ada
+// padi/tanaman berbaris dan tidak ada petak hijau di scene 5. Petak di atas
+// hanya tanah kosong cokelat berpetak batas jelas; tanaman baru tumbuh
+// di scene 6 penutup.
+
+// --- Scene 5: sumur batu bintang tengah frame, kandang jauh di tepi ---
+// v5 batu kali belah; v4 (koreksi Hendra): sumur dipindah dari posisi v3 (18,16) ke barat laut
+// mendekat tepi jalan yang sudah pas (rute/bentuk jalan v3 TIDAK diubah).
+// Jarak sumbu jalan cabang kandang ke pusat sumur = 5,58 m; tepi jalan
+// (half 1,05) ke tepi halaman kerikil sumur (half 3,3) = 5,58-1,05-3,3
+// = 1,23 m, jadi celah tanah antara tepi jalan dan halaman sumur ~1 m.
+const WELL={x:14.2,z:15.0}, KANDANG={x:46,z:-4};
+// Akses jalan setapak kerikil kit terrain (BS03) ditata rapi (v3):
+// lebar konsisten, permukaan bersih, tepi batu kecil berjajar dua sisi,
+// simpang dekat sumur rapi, tidak tumpang tindih bidang lain.
+const pathMat=pbr('MAT_BS03_Coarse_Gravel_Soil',1,1,
+ {side:THREE.DoubleSide,color:0xe9d6b0,normalScale:new THREE.Vector2(0.7,0.7),
+  polygonOffset:true,polygonOffsetFactor:-2});
+const pathEdgeMat=new THREE.MeshStandardMaterial({color:0x6b4c2c,roughness:1,
+ side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
+const PATHS=[
+ {pts:[[4,48],[7,39],[10.5,30],[14,22],[16.6,18.4]],half:1.25},          // utama depan->sumur
+ {pts:[[14,22],[21,17],[28,11],[35,5],[41,0],[44.5,-2.4]],half:1.05},     // cabang kandang
+ {pts:[[14,22],[10,19.5],[7.2,18]],half:1.05},                             // cabang saluran/ladang
+];
+function pathRibbon(pts,half,mat,yOff,uvScale,tSkip=null){
+ const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],0,p[1])));
+ const seg=140,verts=[],uvs=[],idx=[];let dist=0,prev=null;
+ const centers=[],sides=[];
+ for(let i=0;i<=seg;i++){const t=i/seg,p=curve.getPoint(t),tan=curve.getTangent(t);
+  const side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+  if(prev)dist+=p.distanceTo(prev);prev=p.clone();
+  centers.push(p);sides.push(side);
+  for(const sgn of[-1,1]){const x=p.x+side.x*sgn*half,z=p.z+side.z*sgn*half;
+   verts.push(x,landH(x,z)+yOff,z);uvs.push((sgn*0.5+0.5)*2.2,dist/uvScale);}}
+ for(let i=0;i<seg;i++){const t=i/seg;
+  if(tSkip&&t>tSkip[0]&&t<tSkip[1])continue;
+  const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.renderOrder=3;scene.add(m);
+ return {centers,sides};}
+const pathSamples=[];
+PATHS.forEach((P,pi)=>{
+ // v7: alas tepi gelap jalur utama DIPUTUS di zona simpang cabang rumah
+ // (t 0,16-0,68) supaya tidak ada garis segitiga cokelat memotong
+ // permukaan kerikil simpang (kotak merah Hendra).
+ pathRibbon(P.pts,P.half+0.26,pathEdgeMat,0.17,3,pi===0?[0.16,0.68]:null);
+ const r=pathRibbon(P.pts,P.half,pathMat,0.21,1.05);      // permukaan kerikil BS03
+ pathSamples.push({half:P.half,...r});});
+// batu tepi kecil berjajar rapi dua sisi sepanjang jalan (Bob lining, skala kecil)
+loadProto('assets/lining-batu.glb',proto=>{
+ for(const P of pathSamples){
+  for(let i=4;i<P.centers.length-3;i+=7){
+   const c=P.centers[i],side=P.sides[i];
+   for(const sgn of[-1,1]){
+    const x=c.x+side.x*sgn*(P.half+0.38),z=c.z+side.z*sgn*(P.half+0.38);
+    if(Math.hypot(x-WELL.x,z-WELL.z)<4.6)continue;
+    // v7: batu tepi tidak boleh berdiri di tengah permukaan simpang cabang rumah
+    if(z>32.5&&z<38.5&&x>6.5&&x<20&&Math.abs(z-(34.6+(x-8.6)*0.082))<1.75)continue;
+    cloneAt(proto,x,landH(x,z)-0.38,z,i*0.7+sgn,0.46,0,0xf2e8da);}}}});
+loadProto('assets/sumur-desa-v3.glb',proto=>{
+ const well=cloneAt(proto,WELL.x,landH(WELL.x,WELL.z)+0.10,WELL.z,-0.30,1.22);
+ well.traverse(o=>{if(o.name&&o.name.includes('timba'))ANIM.timba.push({o,y:o.position.y});});});
+loadProto('assets/kandang-v2.glb',proto=>{
+ cloneAt(proto,KANDANG.x,landH(KANDANG.x,KANDANG.z)-0.05,KANDANG.z,-0.35,1.45);});
+// halaman batu persegi di keliling sumur (bukan lingkaran)
+drapedRect(WELL.x,WELL.z,7.1,5.9,-0.30,plotBorderMat,0.12);
+drapedRect(WELL.x,WELL.z,6.6,5.4,-0.30,
+ pbr('MAT_BS03_Coarse_Gravel_Soil',7,6,{color:0xe2cda2,normalScale:new THREE.Vector2(0.6,0.6)}),0.17);
+// pohon kit alam
+for(const [file,x,z,sc,ry] of[['CommonTree_1.gltf',10,7,1.05,0.4],['CommonTree_3.gltf',8,-6,1.0,2.1],['Pine_1.gltf',52,26,0.78,1.2],['CommonTree_5.gltf',49,-11,1.05,0.9],['Bush_Common_Flowers.gltf',13.5,20.5,0.8,0.2]]){
+ loadProto(GRASS+file,proto=>{cloneAt(proto,x,landH(x,z)-0.05,z,ry,sc);});}
+// rumput di sekitar sumur (bukan di tanah padat tengah)
+loadProto(GRASS+'Grass_Common_Tall.gltf',proto=>{
+ for(let i=0;i<46;i++){const a=i*2.399,r=8.6+((i*37)%40)/5;
+  const x=WELL.x+Math.cos(a)*r,z=WELL.z+Math.sin(a)*r*0.8;
+  if(Math.abs(x-chanX(z))<5)continue;
+  if(onPath(x,z))continue;
+  cloneAt(proto,x,landH(x,z)-0.05,z,i*1.7,0.24);}});
+loadProto(GRASS+'Flower_3_Group.gltf',proto=>{
+ for(let i=0;i<18;i++){const a=i*2.7,r=6.6+((i*29)%30)/6;
+  const x=WELL.x+Math.cos(a)*r,z=WELL.z+Math.sin(a)*r*0.8;
+  if(onPath(x,z,0.55))continue;
+  cloneAt(proto,x,landH(x,z)-0.03,z,i*2.1,0.5);}});
+
+// --- Scene 6: desa ramai hidup + teaser lahan rumah pertama ---
+const PALET={Skin:0xc98a5a,Face:0xffffff,Hair:0x4a2f1d,Belt:0x6b4423,
+ Pants:0x5a4632,Detail:0x8a3324,Gold:0xd9a441,Vest:0xb06a2c};
+function warga(file,x,z,ry,targetH,clipName,phase,shirt,hat){
+ loader.load('assets/'+file,g=>{
+  const o=g.scene;
+  o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;
+   const mats=Array.isArray(m.material)?m.material:[m.material];
+   mats.forEach(mt=>{const c=mt.name==='Shirt'||mt.name==='Clothes'?shirt
+     :mt.name==='Hat'?(hat||shirt):PALET[mt.name];
+     if(c!==undefined)mt.color.setHex(c);mt.roughness=.9;});});
+  const box=new THREE.Box3().setFromObject(o),h=box.max.y-box.min.y;
+  // v4 (koreksi Hendra): TANPA pengali ekstra. Dulu *1.85 membuat warga
+  // ~3 m sehingga Worker dekat sumur (1,75 m) dan sumur terlihat kerdil.
+  // Sekarang tinggi warga persis targetH 1,60-1,75 m, konsisten Worker.
+  const sc=targetH/h;
+  o.scale.setScalar(sc);
+  o.position.set(x,landH(x,z)-box.min.y*sc+0.14,z);o.rotation.y=ry;
+  scene.add(o);
+  const clip=g.animations.find(a=>a.name.endsWith(clipName));
+  if(clip){const mx=new THREE.AnimationMixer(o);const act=mx.clipAction(clip);act.play();ANIM.mixers.push({mx,clip,phase:phase});mx.setTime(clip.duration*(phase));}
+ },undefined,e=>console.error(e));}
+// wajah menghadap/3-4 kamera (kamera 7,9.5,37): ry sekitar -0.4..-0.8
+// scene4 fondasi: warga mengangkut batu dari tumpukan menyusut ke celah fondasi
+warga('Casual_Male.glb',20.9,41.6,1.15,1.74,'Walk_Carry',0.30,0xc0392b);   // mengangkut batu menuju celah depan
+warga('Casual_Male.glb',29.9,38.4,-0.85,1.72,'PickUp',0.45,0x2471a3);      // memasang batu sisi kanan fondasi
+warga('Casual_Female.glb',18.7,40.0,0.95,1.65,'Walk_Carry',0.5,0x1a7a6e);  // bawa keranjang batu dari tumpukan
+warga('Worker_Female.glb',30.4,39.7,-2.2,1.68,'Walk_Carry',0.45,0x7d9b4a,0xd9a441); // mendorong gerobak batu
+warga('Casual2_Female.glb',24,13.5,-0.65,1.62,'Walk_Carry',0.55,0xd4822a);  // cabang kandang latar
+warga('Casual_Male.glb',27,-9,-0.60,1.74,'PickUp',0.5,0xd9a441);            // pekerja ladang latar
+warga('Casual2_Female.glb',-0.5,22,-0.40,1.60,'PickUp',0.6,0x8e44ad);         // pekerja ladang kiri
+warga('Casual_Male.glb',17.5,19.5,-0.75,1.72,'Idle',0.5,0x2e7d6b);          // dekat sumur/jalan, warga biasa
+// scene4: tidak ada cangkul tertinggal di petak
+loadProto('assets/ember.glb',proto=>{
+ for(const [x,z] of[[31.8,28.2],[48.6,12.2]]){
+  cloneAt(proto,x,landH(x,z)+0.14,z,0.4,0.9);}});
+// ember di tangan warga jalan utama
+loader.load('assets/ember.glb',g=>{
+ const e=g.scene;e.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ e.position.set(13.3,landH(13.3,27.3)+0.38,27.3);e.rotation.y=0.4;e.scale.setScalar(0.85);
+ scene.add(e);},undefined,e=>console.error(e));
+// teaser episode 2: petak kosong dekat jalan, patok+benang bouwplank Bob
+const TEASER={x:24,z:35.5};
+// v5 (penjelasan Hendra): permukaan petak RATA sama tanah sekitar, bukan
+// pad/strip menonjol berbingkai — bedanya hanya warna tanah yang sudah
+// dibersihkan-diratakan. Offset nyaris nol, warna dekat tanah sekitar.
+drapedRect(TEASER.x,TEASER.z,9.6,7.6,0.18,
+ pbr('MAT_BS06_Coarse_Brown_Dirt',4,3,{color:0xf5e2c0,normalScale:new THREE.Vector2(0.3,0.3),polygonOffset:true,polygonOffsetFactor:-2}),0.04);
+loadProto('assets/bouwplank-rumah.glb',proto=>{
+ cloneAt(proto,TEASER.x,landH(TEASER.x,TEASER.z)+0.16,TEASER.z,0.18,1.0);});
+
+// Scene 2 BARU (revisi Hendra): menyiapkan + meratakan lahan TANPA material.
+// Separuh petak (belakang/kiri) masih bergelombang berumput liar + batu liar
+// kecil yang sedang disingkirkan; separuh depan sudah rata padat terang.
+// TIDAK ada fondasi/tumpukan material/rangka. Gundukan = tanah galian Bob
+// ditint tanah; rumput liar = kit alam Quaternius; cangkul/bouwplank Bob.
+(function(){
+ // scene3: lahan petak SEPENUHNYA rata bersih, warna terang merata,
+ // permukaan rata sama tanah sekitar (aturan Hendra scene2 v5 dipertahankan:
+ // beda warna saja, tanpa pad/strip menonjol, tanpa bingkai gelap,
+ // nol hijau di dalam petak).
+ drapedRect(TEASER.x,TEASER.z,9.6,7.6,0.18,
+  pbr('MAT_BS06_Coarse_Brown_Dirt',5,4,{color:0xffffff,emissive:0x3a2812,emissiveIntensity:0.55,normalScale:new THREE.Vector2(0.15,0.15),polygonOffset:true,polygonOffsetFactor:-3}),0.07);
+})();
+// --- Scene 3 penyiapan material (Bob): tumpukan rapi terpisah di tepi
+// LUAR petak, belum ada fondasi/rangka/dinding/atap terpasang. ---
+function matPile(file,x,z,ry,sc=1,yOff=0.10){
+ loadProto('aset-material/'+file,proto=>{
+  cloneAt(proto,x,landH(x,z)+yOff,z,ry,sc);});}
+matPile('tumpuk-batu.glb',17.6,40.6,0.4,0.68);        // tumpukan batu menyusut, sebagian sudah jadi fondasi
+matPile('tumpuk-kayu.glb',27.0,42.8,1.25,0.85);        // balok kayu panjang, depan kanan
+matPile('ikat-bambu.glb',30.3,34.9,1.45,1.05);         // ikatan bambu, tepi kanan petak
+matPile('ikat-bambu.glb',30.3,33.6,1.50,0.98);
+matPile('tumpuk-rumbia.glb',18.3,33.2,0.25,0.95);     // rumbia, tepi kiri petak
+matPile('gerobak-batu.glb',29.3,39.2,-2.25,0.95);      // gerobak muatan batu didorong warga
+matPile('keranjang-batu.glb',19.25,40.35,0.9,0.95,0.55); // keranjang batu di depan pembawa menuju fondasi
+// --- Scene 4 fondasi batu (lining-batu Bob): batu dari tumpukan scene3
+// dipasang keliling tepi petak; belakang+kiri+kanan selesai, sisi depan
+// sebagian dengan celah di tempat Bimo memasang batu. Belum rangka. ---
+loadProto('assets/lining-batu.glb',proto=>{
+ const ry=0.18,cos=Math.cos(ry),sin=Math.sin(ry);
+ const put=(lx,lz,rot,sc=0.40)=>{
+  const x=TEASER.x+lx*cos+lz*sin,z=TEASER.z-lx*sin+lz*cos;
+  cloneAt(proto,x,landH(x,z)+0.02,z,rot,sc,0,0xf2e8da);};
+ for(let lx=-4.3;lx<=4.31;lx+=0.58){put(lx,-3.55,ry); if(lx<-2.3||lx>2.3)put(lx,3.55,ry);}
+ for(let lz=-2.9;lz<=2.91;lz+=0.58){put(-4.55,lz,ry+Math.PI/2);put(4.55,lz,ry+Math.PI/2);}
+ // batu lepas menunggu dipasang dekat celah Bimo (di luar petak)
+ put(-2.4,4.45,0.5,0.38);put(1.9,4.5,1.2,0.34);});
+
+
+// v3: rumput menyebar v2 dihapus; rumput liar tipis hanya tepi saluran/sumur.
+// Cabang akses ke teaser menyatu bersih ke jalur utama (koreksi Hendra:
+// tidak ada garis segitiga alas tepi di simpang). Cabang dimulai dari
+// tengah jalur utama dan TANPA alas tepi gelap, jadi pertemuan dua jalur
+// hanya permukaan kerikil yang menyatu, tanpa daerah segitiga cokelat.
+pathRibbon([[8.6,34.6],[11.5,34.9],[15,35.3],[19.6,35.5]],0.95,pathMat,0.225,1.05);
+// Apron kerikil fillet di simpang: mengisi sudut pertemuan jalur utama dan
+// cabang rumah dengan permukaan kerikil melengkung, menutup garis tepi gelap
+// yang dulu membentuk segitiga cokelat (tanda panah merah Hendra).
+function drapedPoly(pts,mat,yOff){
+ // grid rapat mengikuti kontur tanah supaya tonjolan tanah tidak menembus
+ const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]);
+ const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+ const step=0.45,inside=(x,z)=>{let c=false;
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+   const [xi,zi]=pts[i],[xj,zj]=pts[j];
+   if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))c=!c;}return c;};
+ const verts=[],uvs=[],idx=[],id=new Map();
+ const vid=(x,z)=>{const k=x.toFixed(2)+','+z.toFixed(2);
+  if(!id.has(k)){id.set(k,verts.length/3);
+   verts.push(x,landH(x,z)+yOff,z);uvs.push(x/1.05,z/1.05);}return id.get(k);};
+ for(let x=x0;x<x1;x+=step)for(let z=z0;z<z1;z+=step){
+  const cx=x+step/2,cz=z+step/2;if(!inside(cx,cz))continue;
+  const a=vid(x,z),b=vid(x+step,z),c=vid(x,z+step),d=vid(x+step,z+step);
+  idx.push(a,c,b,b,c,d);}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.renderOrder=4;scene.add(m);return m;}
+const apronMat=pathMat.clone();apronMat.polygonOffsetFactor=-3;
+// v7: tanpa apron; permukaan kerikil jalur utama+cabang menyatu langsung.
+
+// Label bedah diproyeksikan dari titik 3D objeknya: titik oranye selalu nempel
+function placeLabels(){
+ const anchors=[{el:'lab1',lead:'lead1',dot:'dot1',p:new THREE.Vector3(25.8,landH(25.8,39.1)+0.45,39.1),dx:-620,dy:-560}];
+ for(const a of anchors){const v=a.p.clone().project(camera);
+  const x=(v.x*0.5+0.5)*innerWidth,y=(-v.y*0.5+0.5)*innerHeight;
+  const el=document.getElementById(a.el);
+  const lx=Math.max(24,Math.min(innerWidth-24-(el.offsetWidth||340),x+a.dx));
+  const ly=Math.max(240,Math.min(innerHeight-430,y+a.dy));
+  el.style.left=lx+'px';el.style.top=ly+'px';
+  const lead=document.getElementById(a.lead),dot=document.getElementById(a.dot);
+  lead.setAttribute('x1',lx+(a.dx<0?(el.offsetWidth||560):0));lead.setAttribute('y1',ly+70);
+  lead.setAttribute('x2',x);lead.setAttribute('y2',y);
+  dot.setAttribute('cx',x);dot.setAttribute('cy',y);}}
+// Label ukuran petak rumah (Hendra: jangan lupa labelnya): garis dimensi
+// putih di luar dua tepi petak 9,6 x 7,6 m + teks ukuran, tidak menutupi petak.
+function teaserPoint(lx,lz){
+ const ry=0.18,cos=Math.cos(ry),sin=Math.sin(ry);
+ const x=TEASER.x+lx*cos+lz*sin, z=TEASER.z-lx*sin+lz*cos;
+ const v=new THREE.Vector3(x,landH(x,z)+0.55,z).project(camera);
+ return [(v.x*0.5+0.5)*innerWidth,(-v.y*0.5+0.5)*innerHeight];}
+function setLine(id,a,b){const el=document.getElementById(id);
+ el.setAttribute('x1',a[0]);el.setAttribute('y1',a[1]);
+ el.setAttribute('x2',b[0]);el.setAttribute('y2',b[1]);}
+function placeDims(){
+ // tepi depan (selatan) = lebar 9,6 m, garis digeser keluar petak
+ const wA=teaserPoint(-4.8,4.75),wB=teaserPoint(4.8,4.75); // dimensi 9.6 tepi depan lahan
+ setLine('dimW',wA,wB);
+ setLine('dimWT1',teaserPoint(-4.8,4.15),teaserPoint(-4.8,5.35));
+ setLine('dimWT2',teaserPoint(4.8,4.15),teaserPoint(4.8,5.35));
+ const wT=document.getElementById('dimWText');
+ wT.style.left=Math.max(90,Math.min(innerWidth-90,(wA[0]+wB[0])/2))+'px';wT.style.top=((wA[1]+wB[1])/2+26)+'px';
+ // tepi timur = kedalaman 7,6 m, garis digeser keluar petak
+ const dA=teaserPoint(5.75,-3.8),dB=teaserPoint(5.75,3.8);
+ setLine('dimD',dA,dB);
+ setLine('dimDT1',teaserPoint(5.15,-3.8),teaserPoint(6.35,-3.8));
+ setLine('dimDT2',teaserPoint(5.15,3.8),teaserPoint(6.35,3.8));
+ const dT=document.getElementById('dimDText');
+ dT.style.left=Math.max(90,Math.min(innerWidth-90,(dA[0]+dB[0])/2+34))+'px';dT.style.top=((dA[1]+dB[1])/2)+'px';}
+function placeDist(){document.getElementById('distLine').setAttribute('opacity','0');return;const a=new THREE.Vector3(WELL.x,landH(WELL.x,WELL.z)+1.2,WELL.z).project(camera);
+ const b=new THREE.Vector3(KANDANG.x,landH(KANDANG.x,KANDANG.z)+1.4,KANDANG.z).project(camera);
+ const dl=document.getElementById('distLine');
+ dl.setAttribute('x1',(a.x*0.5+0.5)*innerWidth);dl.setAttribute('y1',(-a.y*0.5+0.5)*innerHeight);
+ dl.setAttribute('x2',(b.x*0.5+0.5)*innerWidth);dl.setAttribute('y2',(-b.y*0.5+0.5)*innerHeight);}
+
+// === ANIMASI PVI-0008 (deterministik, murni fungsi t global) ===
+// Framing still lolos Hendra = CAM_STILL pada t=STILL_T; komposisi/isi
+// still tidak diubah, hanya kamera, air, karakter, palang, karaoke.
+const SCENE_IDX=3,SCENE_START=21,SCENE_END=29,STILL_T=25.0,STILL_P=0.5; // scene4 fondasi batu 23-32 dtk
+const CAM_START={pos:[11.0, 9.0, 61],look:[23.5, 0.6, 36]};
+const CAM_STILL={pos:[11.5, 10.0, 60],look:[23.8, 0.5, 36]};
+const CAM_END={pos:[12.5, 11.5, 61],look:[23.8, 0.5, 35]};
+const CAM_ORBIT=false;
+const ease5=s=>{s=clamp01(s);return s*s*s*(s*(s*6-15)+10);};
+function camAt(p){
+ if(CAM_ORBIT){ // orbit pelan mengelilingi sumur (14.2,15), still di tengah
+  const ang=-0.10+0.20*ease5(p),cos=Math.cos(ang),sin=Math.sin(ang);
+  const rot=(x,z)=>[14.2+(x-14.2)*cos-(z-15)*sin,15+(x-14.2)*sin+(z-15)*cos];
+  const [px,pz]=rot(CAM_STILL.pos[0],CAM_STILL.pos[2]);
+  const [lx,lz]=rot(CAM_STILL.look[0],CAM_STILL.look[2]);
+  camera.position.set(px,9.0+1.0*ease5(p),pz);camera.lookAt(lx,CAM_STILL.look[1],lz);return;}
+ let a,b,u;
+ if(p<=STILL_P){a=CAM_START;b=CAM_STILL;u=ease5(STILL_P>0?p/STILL_P:1);}
+ else{a=CAM_STILL;b=CAM_END;u=ease5((p-STILL_P)/(1-STILL_P));}
+ const L=(x,y)=>x+(y-x)*u;
+ camera.position.set(L(a.pos[0],b.pos[0]),L(a.pos[1],b.pos[1]),L(a.pos[2],b.pos[2]));
+ camera.lookAt(L(a.look[0],b.look[0]),L(a.look[1],b.look[1]),L(a.look[2],b.look[2]));}
+// Karaoke: subtitle still dipecah kata; kata aktif oranye mengikuti
+// jendela VO scene (mulai start+0,4, durasi kata proporsional panjang
+// kata). Bila template/build memberi spec (window.__spec atau
+// parent.__SPEC: scenes[i].words[{start,end}] / voStart / voEnd),
+// timing spec yang dipakai.
+const SUB_WORDS=[];
+(function(){const box=document.querySelector('#sub .box');if(!box)return;
+ const text=box.textContent.trim().replace(/\s+/g,' ');
+ [...box.childNodes].forEach(n=>{if(n.nodeType===3||(n.nodeType===1&&n.tagName!=='I'))n.remove();});
+ text.split(' ').forEach((w,i,arr)=>{const s=document.createElement('span');
+  s.className='kw';s.textContent=w;box.appendChild(s);SUB_WORDS.push(s);
+  if(i<arr.length-1)box.appendChild(document.createTextNode(' '));});})();
+function karaoke(t){
+ let start=SCENE_START+0.4,end=SCENE_END-0.3,words=null;
+ try{const spec=window.__spec||(window.parent&&window.parent!==window?window.parent.__SPEC:null);
+  const sc=spec&&((spec.scenes&&spec.scenes[SCENE_IDX])||(spec.chapters&&spec.chapters[SCENE_IDX])||(spec.vo&&spec.vo[SCENE_IDX]));
+  if(sc){if(Array.isArray(sc.words)&&sc.words.length)words=sc.words;
+   const vs=(sc.voStart!==undefined?sc.voStart:(sc.voiceStart!==undefined?sc.voiceStart:sc.start));
+   const ve=(sc.voEnd!==undefined?sc.voEnd:(sc.voiceEnd!==undefined?sc.voiceEnd:sc.end));
+   if(typeof vs==='number')start=(vs===SCENE_START?vs+0.4:vs);
+   if(typeof ve==='number')end=(ve===SCENE_END?ve-0.3:ve);}}catch(e){}
+ let active=-1;
+ if(words){for(let i=0;i<words.length;i++){const ws=(words[i].start!==undefined?words[i].start:words[i].s);
+   if(typeof ws==='number'&&t>=ws)active=i;}}
+ else if(t>=start){const weights=SUB_WORDS.map(s=>Math.max(2,s.textContent.replace(/[^A-Za-z0-9]/g,'').length));
+  const total=weights.reduce((a,b)=>a+b,0),span=Math.max(0.1,end-start);
+  let acc=start;active=SUB_WORDS.length-1;
+  for(let i=0;i<SUB_WORDS.length;i++){const d=span*weights[i]/total;
+   if(t<acc+d){active=i;break;}acc+=d;}}
+ SUB_WORDS.forEach((s,i)=>s.classList.toggle('on',i===active));}
+function animateScene(t){
+ const p=clamp01((t-SCENE_START)/(SCENE_END-SCENE_START));
+ camAt(p);
+ // Air sungai/saluran bergerak: shader uT + offset normal, fungsi t.
+ riverNormal.offset.y=(-(t/3))%1;
+ if(typeof riverMat!=='undefined'&&riverMat.uniforms&&riverMat.uniforms.uT)riverMat.uniforms.uT.value=t;
+ // Karakter: mixer deterministik, pose still persis di STILL_T.
+ for(const m of ANIM.mixers)m.mx.setTime(Math.max(0,m.clip.duration*m.phase+(t-STILL_T)));
+ // Palang + air masuk hanya scene 4; scene 1-3 saluran tetap kering
+ // (tidak ada mesh air saluran), scene 5-6 palang tetap terbuka.
+ if(SCENE_IDX===99){ // ep2: logika palang ep1 tidak dipakai
+  const lift=smooth((p-0.05)/0.30);
+  for(const g of ANIM.gateLeaves)g.o.position.y=g.closed+(g.open-g.closed)*lift;
+  const front=smooth((p-0.12)/0.43);
+  for(const s of ANIM.chanStrips){const total=s.geometry.index.count;
+   s.geometry.setDrawRange(0,Math.floor(front*total/6)*6);}
+  const fo=smooth((p-0.10)/0.25);
+  ANIM.gateFoam.forEach((fm,i)=>{fm.material.opacity=0.80*fo;
+   const k=1+0.06*Math.sin(t*2.3+i*1.31);
+   fm.scale.set(fm.userData.bs.x*k,fm.userData.bs.y*k,1);});
+ }else{
+  ANIM.gateFoam.forEach((fm,i)=>{fm.material.opacity=0.74+0.06*Math.sin(t*2.1+i*1.31);
+   const k=1+0.05*Math.sin(t*1.7+i*1.31);
+   fm.scale.set(fm.userData.bs.x*k,fm.userData.bs.y*k,1);});
+ }
+ // Timba sumur naik-turun kecil (scene 5-6), nol di STILL_T.
+ if(ANIM.timba.length){const amp=SCENE_IDX===4?0.055:0.03;
+  const td=amp*Math.sin((t-STILL_T)*2*Math.PI/3.2);
+  for(const b of ANIM.timba)b.o.position.y=b.y+td;}
+ // Cangkul ikut gerak kecil seirama penggali.
+ ANIM.hoes.forEach((h,i)=>{h.o.rotation.x=h.rx+0.012*Math.sin((t-STILL_T)*2*Math.PI/2.4+i*1.7);}); // v5: cangkul menancap, goyangan nyaris nol
+ // Panah aliran berdenyut halus (scene 3-4).
+ if(typeof chevMat!=='undefined')chevMat.opacity=0.60+0.20*Math.sin(t*2.6);
+ karaoke(t);
+}
+// Label tidak boleh saling menimpa saat kamera bergerak: label yang
+// bertabrakan digeser turun secukupnya (leader ikut), deterministik.
+// Di framing still label lolos tidak bertabrakan, jadi tidak berubah.
+function deOverlapLabels(){
+ const els=[...document.querySelectorAll('.label')];
+ for(let pass=0;pass<4;pass++){let moved=false;
+  const rects=els.map(el=>({el,r:el.getBoundingClientRect()}));
+  rects.sort((a,b)=>a.r.top-b.r.top);
+  for(let i=0;i<rects.length;i++)for(let j=0;j<i;j++){
+   const a=rects[i],b=rects[j];
+   if(a.r.left<b.r.right+12&&b.r.left<a.r.right+12&&a.r.top<b.r.bottom+8&&b.r.top<a.r.bottom+8){
+    const dy=(b.r.bottom+8)-a.r.top;if(dy<=0)continue;
+    const top=parseFloat(a.el.style.top||a.r.top);
+    const newTop=Math.min(innerHeight-430,top+dy),realDy=newTop-top;if(realDy<=0)continue;
+    a.el.style.top=newTop+'px';
+    const lead=document.getElementById(a.el.id.replace('lab','lead'));
+    if(lead)lead.setAttribute('y1',parseFloat(lead.getAttribute('y1'))+realDy);
+    a.r={left:a.r.left,right:a.r.right,top:a.r.top+realDy,bottom:a.r.bottom+realDy};
+    moved=true;}}
+  if(!moved)break;}}
+window.__seek=function(t){animateScene(t);camera.updateMatrixWorld(true);camera.matrixWorldInverse.copy(camera.matrixWorld).invert();placeLabels();placeDims();placeDist();deOverlapLabels();
+ renderer.render(scene,camera);};
+window.__sceneStart=SCENE_START;window.__sceneEnd=SCENE_END;window.__duration=SCENE_END-SCENE_START;
+manager.onLoad=()=>{window.__seek(25.0);window.__ready=true;};
+window.__info={scene:'Episode 2 scene 4 vertikal: fondasi lining-batu Bob keliling petak rata bersih, celah depan Bimo Worker gudang memasang batu, warga mengangkut batu dari tumpukan menyusut, kayu/bambu/rumbia Bob menunggu di tepi luar, terrain kit'};
+</script></body></html>

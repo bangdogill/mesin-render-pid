@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>PVI-0009 Village Water Episode 2 — How Did Old Villages Build a House?</title>
+<style>
+html,body{margin:0;padding:0;width:1080px;height:1920px;overflow:hidden;background:#f2cf9e}
+#root{position:relative;width:1080px;height:1920px}
+iframe.scene{position:absolute;left:0;top:0;width:1080px;height:1920px;border:0;visibility:hidden}
+iframe.scene.active{visibility:visible;z-index:1}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+<iframe class="scene" id="scene1" src="scene1.html" width="1080" height="1920"></iframe>
+<iframe class="scene" id="scene2" src="scene2.html" width="1080" height="1920"></iframe>
+<iframe class="scene" id="scene3" src="scene3.html" width="1080" height="1920"></iframe>
+<iframe class="scene" id="scene4" src="scene4.html" width="1080" height="1920"></iframe>
+<iframe class="scene" id="scene5" src="scene5.html" width="1080" height="1920"></iframe>
+<iframe class="scene" id="scene6" src="scene6.html" width="1080" height="1920"></iframe>
+<iframe class="scene" id="scene7" src="scene7.html" width="1080" height="1920"></iframe>
+<iframe class="scene" id="scene8" src="scene8.html" width="1080" height="1920"></iframe>
+<iframe class="scene" id="scene9" src="scene9.html" width="1080" height="1920"></iframe>
+</div>
+<script>
+// PVI-0009 wrapper: 9 scene iframe vertikal, grid global detik
+// [0,5,13,21,29,39,46,52,58,65]. Deterministik fungsi t.
+const GRID=[0,5,13,21,29,39,46,52,58,65];
+const DEFAULT_SPEC={duration:65,fps:30,width:1080,height:1920,scenes:[
+ {start:0,end:5,text:"The water was here. Now, the first house. But where do you start?"},
+ {start:5,end:13,text:"First, they cleared the plot and levelled the ground by hand."},
+ {start:13,end:21,text:"Stone, timber, bamboo, thatch. Everything was gathered before they built."},
+ {start:21,end:29,text:"Then the stones became a foundation, lifting the house above the mud."},
+ {start:29,end:39,text:"Then the timber frame rose. One leaning post could bring it all down."},
+ {start:39,end:46,text:"With the posts locked, they raised the roof frame, rope by rope."},
+ {start:46,end:52,text:"Woven walls, rooms inside, and a thatched roof. No nails, just rope and skill."},
+ {start:52,end:58,text:"The last thatch went on, then the door. The house was nearly done."},
+ {start:58,end:65,text:"One house stood. But the rains were coming. Next: the first storm."}]};
+const SPEC=(typeof __SPEC_JSON__!=="undefined")?__SPEC_JSON__:DEFAULT_SPEC;
+window.__SPEC=SPEC;
+window.__duration=65;
+document.getElementById('root').dataset.duration=String(window.__duration);
+const frames=[1,2,3,4,5,6,7,8,9].map(i=>document.getElementById('scene'+i));
+let active=-1;
+function sceneIndex(t){
+ if(t>=GRID[9])return 8;
+ for(let i=0;i<9;i++)if(t>=GRID[i]&&t<GRID[i+1])return i;
+ return 0;}
+window.__seek=function(t){
+ t=Math.max(0,Math.min(65,t));
+ const i=sceneIndex(t);
+ if(i!==active){active=i;
+  frames.forEach((f,j)=>f.classList.toggle('active',j===i));}
+ const w=frames[i].contentWindow;
+ if(w&&typeof w.__seek==='function'){w.__spec=SPEC;w.__seek(t);}
+ else console.warn('PVI-0009: scene',i+1,'belum siap saat seek',t);};
+window.__ready=false;
+const wait=setInterval(()=>{
+ const allReady=frames.every(f=>f.contentWindow&&f.contentWindow.__ready===true);
+ if(allReady){clearInterval(wait);
+  frames.forEach(f=>{f.contentWindow.__spec=SPEC;});
+  window.__seek(0);
+  window.__ready=true;}},100);
+</script></body></html>
