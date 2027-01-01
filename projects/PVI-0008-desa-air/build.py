@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Build audio PVI-0008 Desa Air Episode 1 di runner GitHub Actions.
 
-Grid scene terkunci [0,7,17,29,40,52,60] (total 60 dtk). VO Indonesia
+Grid scene terkunci [0,7,17,29,40,52,60] (total 60 dtk). VO Inggris
 mulai start scene + 0,4 dtk dan WAJIB muat di dalam scene-nya; build
 gagal keras bila VO tidak tergenerate atau melebihi jendela scene.
 
-VO: edge-tts (pip, tanpa kredensial), suara id-ID-ArdiNeural rate -10%.
-Kokoro repo hanya Inggris, jadi tidak dipakai. edge-tts dipasang
-terpin di sini bila belum ada di runner. Catatan lisensi/ketentuan
-jujur ada di sfx/LICENSES.md.
+VO: ElevenLabs, voice Don - Warm & Expressive Narrator
+(DQ5vj73nMrPY3wKAe5LF), dipilih Hendra sendiri. File vo/vo1..vo6.mp3
+sudah digenerate dan dicommit; build ini tidak memanggil layanan
+online apa pun.
 
 Musik folk + SFX sungai/burung: sintesis deterministik sendiri di file
 ini (tanpa lisensi pihak ketiga), digabung ke trek sfx karena workflow
@@ -46,8 +46,6 @@ SR = 48000
 GRID = [0.0, 7.0, 17.0, 29.0, 40.0, 52.0, 60.0]
 DURATION = 60.0
 VO_LEAD = 0.4
-VOICE, RATE = "id-ID-ArdiNeural", "-10%"
-EDGE_TTS_PIN = "edge-tts==7.4.3"
 SEED = 20270101
 
 
@@ -56,45 +54,10 @@ def fail(msg):
 
 
 # ---------------------------------------------------------------- VO
-def import_edge_tts():
-    try:
-        import edge_tts
-        return edge_tts
-    except ImportError:
-        print(f"edge-tts belum ada, memasang {EDGE_TTS_PIN} ...")
-        subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-q", EDGE_TTS_PIN],
-            check=False,
-        )
-        try:
-            import edge_tts
-            return edge_tts
-        except ImportError:
-            fail(f"edge-tts tidak bisa dipasang ({EDGE_TTS_PIN}); VO tidak ada")
-
-
-async def synth_line(edge_tts, text):
-    # Di VM lokal ada proxy TLS + CA khusus (SSL_CERT_FILE/https_proxy);
-    # di GitHub Actions keduanya kosong dan jalur default yang dipakai.
-    cafile = os.environ.get("SSL_CERT_FILE")
-    if cafile and Path(cafile).is_file():
-        import ssl
-
-        import edge_tts.communicate as comm
-
-        comm.SSL_CTX = ssl.create_default_context(cafile=cafile)
-    comm_obj = edge_tts.Communicate(
-        text, VOICE, rate=RATE, proxy=os.environ.get("https_proxy") or None
-    )
-    audio = bytearray()
-    async for chunk in comm_obj.stream():
-        if chunk["type"] == "audio":
-            audio += chunk["data"]
-    return bytes(audio)
 
 
 def decode_mp3(mp3_bytes):
-    """MP3 edge-tts (24 kHz mono) -> float64 mono. soundfile dulu,
+    """MP3 VO ElevenLabs -> float64 mono. soundfile dulu,
     ffmpeg sebagai cadangan; gagal keras bila dua-duanya tidak bisa."""
     with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as f:
         f.write(mp3_bytes)
@@ -111,11 +74,7 @@ def decode_mp3(mp3_bytes):
             )
             if proc.returncode != 0 or not proc.stdout:
                 fail("decode MP3 VO gagal (soundfile dan ffmpeg)")
-            # sample rate asli dibaca dari header lewat ffprobe tidak
-            # perlu: edge-tts selalu 24 kHz, tapi verifikasi via sf.info
-            # di atas sudah gagal, jadi pakai 24000 apa adanya.
-            return np.frombuffer(proc.stdout, dtype=np.float32).astype(
-                np.float64), 24000
+            fail("decode MP3 VO gagal (soundfile dan ffmpeg)")
     finally:
         os.unlink(tmp)
 
@@ -139,23 +98,12 @@ def resample_fft(data, sr, target=SR):
 
 
 def synth_vo(lines):
-    edge_tts = import_edge_tts()
     parts = []
     for i, ln in enumerate(lines):
-        mp3 = b""
-        for attempt in range(3):
-            try:
-                mp3 = asyncio.run(synth_line(edge_tts, ln["text"]))
-            except Exception as e:  # layanan online: coba lagi terbatas
-                print(f"::warning::VO baris {i + 1} percobaan "
-                      f"{attempt + 1} gagal: {e}")
-                mp3 = b""
-            if len(mp3) > 1000:
-                break
-            time.sleep(2 * (attempt + 1))
-        if len(mp3) <= 1000:
-            fail(f"VO baris {i + 1} tidak tergenerate setelah 3 percobaan")
-        data, sr = decode_mp3(mp3)
+        path = HERE / "vo" / f"vo{i + 1}.mp3"
+        if not path.is_file():
+            fail(f"file VO ElevenLabs hilang: vo/vo{i + 1}.mp3")
+        data, sr = decode_mp3(path.read_bytes())
         data = trim_silence(data, sr)
         parts.append(resample_fft(data, sr))
         print(f"VO {i + 1}: {len(parts[-1]) / SR:.2f} dtk "

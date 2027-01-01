@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<title>PVI-0008 Desa Air Episode 1 — Gimana Desa Dulu Dapat Air?</title>
+<title>PVI-0008 Village Water Episode 1 — How Did Old Villages Get Water?</title>
 <style>
 html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#f2cf9e}
 #root{position:relative;width:1920px;height:1080px}
@@ -24,12 +24,12 @@ iframe.scene.active{visibility:visible;z-index:1}
 // menunggu load asset untuk __ready).
 const GRID=[0,7,17,29,40,52,60];
 const DEFAULT_SPEC={duration:60,fps:30,width:1920,height:1080,scenes:[
- {start:0,end:7,text:"Nggak ada pompa, nggak ada pipa. Terus airnya dari mana?"},
- {start:7,end:17,text:"Jawabannya ada di sungai yang posisinya lebih tinggi dari desa."},
- {start:17,end:29,text:"Mereka gali saluran yang sedikit menurun, jadi air ngalir sendiri karena gravitasi."},
- {start:29,end:40,text:"Pintu air ngatur jumlahnya, biar ladang nggak kekeringan atau kebanjiran."},
- {start:40,end:52,text:"Buat minum, dipakai sumur atau mata air bersih, dijauhkan dari kandang dan limbah."},
- {start:52,end:60,text:"Satu saluran bisa menghidupi satu desa. Berikutnya: rumah pertama!"}]};
+ {start:0,end:7,text:"No pumps. No pipes. So where did the water come from?"},
+ {start:7,end:17,text:"The answer was the river, sitting higher than the village."},
+ {start:17,end:29,text:"They dug a channel that sloped gently downhill, so gravity did the work."},
+ {start:29,end:40,text:"The sluice gate controlled the flow, keeping the fields from drying out or flooding."},
+ {start:40,end:52,text:"For drinking, they used a clean well or spring, far from animal pens and waste."},
+ {start:52,end:60,text:"One channel could bring a whole village to life. Next: the first house!"}]};
 // build.py boleh mengganti __SPEC_JSON__ dengan JSON timing VO dan
 // __DURATION__ dengan durasi; tanpa build, default spec di atas dipakai.
 const SPEC=(typeof __SPEC_JSON__!=="undefined")?__SPEC_JSON__:DEFAULT_SPEC;
