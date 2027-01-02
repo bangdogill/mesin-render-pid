@@ -1,0 +1,44 @@
+[
+ {
+  "scene": 1,
+  "speaker": "narrator",
+  "start": 0.4,
+  "text": "No nails. No concrete. Can this house survive its first storm?"
+ },
+ {
+  "scene": 2,
+  "speaker": "narrator",
+  "start": 5.4,
+  "text": "Food goes inside. Animals are secured. Ropes hold the roof against the wind."
+ },
+ {
+  "scene": 3,
+  "speaker": "narrator",
+  "start": 13.4,
+  "text": "The river rises. They close the gate, and the levee keeps floodwater out."
+ },
+ {
+  "scene": 4,
+  "speaker": "narrator",
+  "start": 21.4,
+  "text": "One rope slips, and rain gets in. Bimo ties it again from inside."
+ },
+ {
+  "scene": 5,
+  "speaker": "narrator",
+  "start": 30.4,
+  "text": "Mud surrounds the house. But raised on stones, the floor stays above water."
+ },
+ {
+  "scene": 6,
+  "speaker": "narrator",
+  "start": 40.4,
+  "text": "By morning, the house is still standing. Just one rope and some thatch to fix."
+ },
+ {
+  "scene": 7,
+  "speaker": "narrator",
+  "start": 48.4,
+  "text": "But the well has turned brown. Floodwater got in. How will they get clean water?"
+ }
+]

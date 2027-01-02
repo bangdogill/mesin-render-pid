@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>PVI-0010 Village Water Episode 3 — The First Storm</title>
+<style>
+html,body{margin:0;padding:0;width:1080px;height:1920px;overflow:hidden;background:#f2cf9e}
+#root{position:relative;width:1080px;height:1920px}
+iframe.scene{position:absolute;left:0;top:0;width:1080px;height:1920px;border:0}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+<iframe class="scene" id="stage" src="scene1.html" width="1080" height="1920"></iframe>
+</div>
+<script>
+// PVI-0010 wrapper LAZY: hanya SATU iframe aktif dimuat pada satu waktu.
+// Grid global detik [0,5,13,21,30,39,48,58]. Saat scene berganti,
+// iframe yang sama dimuat ulang ke scene baru dan __seek menunggu scene
+// itu __ready sebelum resolve, jadi capture frame demi frame tidak pernah
+// memotret scene lama/setengah muat. Deterministik fungsi t.
+const GRID=[0,5,13,21,30,39,48,58];
+const DEFAULT_SPEC={duration:58,fps:30,width:1080,height:1920,scenes:[
+ {start:0,end:5,text:"No nails. No concrete. Can this house survive its first storm?"},
+ {start:5,end:13,text:"Food goes inside. Animals are secured. Ropes hold the roof against the wind."},
+ {start:13,end:21,text:"The river rises. They close the gate, and the levee keeps floodwater out."},
+ {start:21,end:30,text:"One rope slips, and rain gets in. Bimo ties it again from inside."},
+ {start:30,end:39,text:"Mud surrounds the house. But raised on stones, the floor stays above water."},
+ {start:39,end:48,text:"By morning, the house is still standing. Just one rope and some thatch to fix."},
+ {start:48,end:58,text:"But the well has turned brown. Floodwater got in. How will they get clean water?"}]};
+const SPEC=(typeof __SPEC_JSON__!=="undefined")?__SPEC_JSON__:DEFAULT_SPEC;
+window.__SPEC=SPEC;
+window.__duration=58;
+document.getElementById('root').dataset.duration=String(window.__duration);
+const stage=document.getElementById('stage');
+let loadedScene=-1;      // scene yang sudah __ready di iframe
+let loadingScene=0;      // scene1 sudah dimuat dari atribut src awal
+let loadPromise=null;    // promise tunggu scene yang sedang dimuat
+window.__activeScene=-1;
+function sceneIndex(t){
+ if(t>=GRID[7])return 6;
+ for(let i=0;i<7;i++)if(t>=GRID[i]&&t<GRID[i+1])return i;
+ return 0;}
+function waitSceneReady(i){
+ // Tunggu dokumen scene i benar-benar terpasang DAN __ready.
+ // Cek pathname supaya window scene lama (yang __ready-nya true)
+ // tidak dianggap scene baru sesaat setelah src diganti.
+ return new Promise((resolve,reject)=>{
+  const want='/scene'+(i+1)+'.html';
+  const deadline=Date.now()+120000;
+  (function poll(){
+   const w=stage.contentWindow;
+   let path='';
+   try{path=w&&w.location?w.location.pathname:'';}catch(e){path='';}
+   if(w&&path.endsWith(want)&&w.__ready===true&&typeof w.__seek==='function'){
+    w.__spec=SPEC;
+    loadedScene=i;loadingScene=-1;loadPromise=null;
+    window.__activeScene=i;
+    resolve(w);return;}
+   if(Date.now()>deadline){
+    reject(new Error('PVI-0010: scene '+(i+1)+' tidak ready dalam 120 dtk'));
+    return;}
+   setTimeout(poll,50);})();});}
+function ensureScene(i){
+ if(loadedScene===i)return Promise.resolve(stage.contentWindow);
+ if(loadingScene===i&&loadPromise)return loadPromise;
+ loadingScene=i;loadedScene=-1;
+ stage.src='scene'+(i+1)+'.html';
+ loadPromise=waitSceneReady(i);
+ return loadPromise;}
+// Seek diserialkan: panggilan berurutan frame demi frame tidak balapan
+// saat pergantian scene (seek berikutnya antre di belakang yang menunggu).
+let seekChain=Promise.resolve();
+window.__seek=function(t){
+ t=Math.max(0,Math.min(58,t));
+ const run=seekChain.then(async()=>{
+  const i=sceneIndex(t);
+  const w=await ensureScene(i);
+  w.__spec=SPEC;
+  w.__seek(t);});
+ // Rantai tetap jalan walau satu seek gagal; error diteruskan ke pemanggil.
+ seekChain=run.catch(()=>{});
+ return run;};
+window.__ready=false;
+// __ready global cukup menunggu scene pertama (satu-satunya yang dimuat).
+loadPromise=waitSceneReady(0);
+loadPromise.then(async()=>{
+ await window.__seek(0);
+ window.__ready=true;})
+ .catch(err=>{console.error(err);});
+</script></body></html>

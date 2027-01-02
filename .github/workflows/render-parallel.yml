@@ -59,6 +59,7 @@ jobs:
             PVI-0007) DIR=projects/PVI-0007-knight-vs-zombie; OUT=out/PVI-0007-knight-vs-zombie.mp4; WIDTH=1080; HEIGHT=1920 ;;
             PVI-0008) DIR=projects/PVI-0008-desa-air; OUT=out/PVI-0008-desa-air.mp4; WIDTH=1920; HEIGHT=1080 ;;
             PVI-0009) DIR=projects/PVI-0009-desa-air-ep2; OUT=out/PVI-0009-desa-air-ep2.mp4; WIDTH=1080; HEIGHT=1920 ;;
+            PVI-0010) DIR=projects/PVI-0010-desa-air-ep3; OUT=out/PVI-0010-desa-air-ep3.mp4; WIDTH=1080; HEIGHT=1920;;
             *) echo "::error::project_id $PROJECT_ID belum terdaftar di render-parallel.yml"; exit 1 ;;
           esac
           { echo "sha=$COMMIT_SHA"; echo "project_id=$PROJECT_ID";
